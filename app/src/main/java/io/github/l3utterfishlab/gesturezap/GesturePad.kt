@@ -4,13 +4,13 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
-import kotlin.math.abs
 import kotlin.math.hypot
 
-/** Draws ink over the results and routes taps and vertical swipes to the list. */
+/** Draws over the results while keeping a narrow scroll strip at the right edge. */
 internal class GesturePad(
     context: Context,
     private val onLetter: (Char?) -> Unit
@@ -23,7 +23,12 @@ internal class GesturePad(
     private val current = mutableListOf<InkPoint>()
     private var interaction = Interaction.PENDING
     private var listTracking = false
-    private var downTime = 0L
+    private val bounds = RectF()
+    private val rail = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x99f7931a.toInt()
+        strokeWidth = 3 * density
+        strokeCap = Paint.Cap.ROUND
+    }
     private val path = Path()
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xffffe320.toInt()
@@ -43,6 +48,7 @@ internal class GesturePad(
         strokes.clear()
         current.clear()
         path.reset()
+        bounds.setEmpty()
         invalidate()
     }
 
@@ -54,43 +60,47 @@ internal class GesturePad(
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
         canvas.drawPath(path, ink)
+        if (height >= 64 * density) {
+            val x = width - 7 * density
+            val center = height / 2f
+            canvas.drawLine(x, center - 18 * density, x, center + 18 * density, rail)
+        }
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 removeCallbacks(recognize)
+                val edge = event.x >= width - 24 * density
+                if (strokes.isNotEmpty() && (edge || !nearPreviousStrokes(event.x, event.y))) {
+                    recognize.run()
+                }
                 current.clear()
                 current.add(InkPoint(event.x, event.y))
-                downTime = event.eventTime
-                interaction = Interaction.PENDING
+                interaction = if (edge) Interaction.SCROLL else Interaction.PENDING
                 listTracking = strokes.isEmpty()
                 if (listTracking) super.dispatchTouchEvent(event)
             }
             MotionEvent.ACTION_MOVE -> {
-                if (interaction == Interaction.SCROLL) return super.dispatchTouchEvent(event)
+                if (interaction == Interaction.SCROLL) {
+                    super.dispatchTouchEvent(event)
+                    return true
+                }
                 if (current.isEmpty()) return true
                 append(event)
                 val first = current.first()
-                val dx = abs(event.x - first.x)
-                val dy = abs(event.y - first.y)
-                val vertical = current.all { abs(it.x - first.x) <= maxOf(14 * density, dy * 0.24f) }
-                if (interaction == Interaction.PENDING) {
-                    if (listTracking && vertical && dy >= 24 * density &&
-                        (event.eventTime - downTime <= 105 || first.x >= width - 32 * density)
-                    ) {
-                        interaction = Interaction.SCROLL
-                        return super.dispatchTouchEvent(event)
-                    }
-                    val moved = hypot(dx, dy) > slop
-                    if (moved && (!listTracking || !vertical || event.eventTime - downTime > 105)) {
-                        beginInk(event)
-                    }
+                if (interaction == Interaction.PENDING &&
+                    hypot(event.x - first.x, event.y - first.y) > slop
+                ) {
+                    beginInk(event)
                 }
                 if (interaction == Interaction.INK) redrawInk()
             }
             MotionEvent.ACTION_UP -> {
-                if (interaction == Interaction.SCROLL) return super.dispatchTouchEvent(event)
+                if (interaction == Interaction.SCROLL) {
+                    super.dispatchTouchEvent(event)
+                    return true
+                }
                 if (current.isEmpty()) return true
                 append(event)
                 val first = current.first()
@@ -106,14 +116,21 @@ internal class GesturePad(
                 current.clear()
                 listTracking = false
                 redrawInk()
-                if (strokes.isNotEmpty()) postDelayed(recognize, 550)
+                if (strokes.isNotEmpty()) postDelayed(recognize, 320)
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
                 cancelList(event)
                 clear()
+                interaction = Interaction.PENDING
             }
         }
         return true
+    }
+
+    private fun nearPreviousStrokes(x: Float, y: Float): Boolean {
+        val margin = maxOf(24 * density, maxOf(bounds.width(), bounds.height()) * 0.22f)
+        return x in (bounds.left - margin)..(bounds.right + margin) &&
+            y in (bounds.top - margin)..(bounds.bottom + margin)
     }
 
     private fun beginInk(event: MotionEvent) {
@@ -145,6 +162,7 @@ internal class GesturePad(
     private fun redrawInk() {
         path.reset()
         for (stroke in strokes) addToPath(stroke)
+        path.computeBounds(bounds, true)
         if (interaction == Interaction.INK) addToPath(current)
         invalidate()
     }
