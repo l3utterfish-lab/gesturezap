@@ -6,6 +6,8 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.pm.ResolveInfo
+import android.graphics.drawable.Drawable
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -17,6 +19,8 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.view.WindowInsets
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -31,20 +35,23 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
-    private data class Result(val name: String, val intent: Intent, val contact: Boolean) {
+    private data class Result(val name: String, val intent: Intent, val app: ResolveInfo? = null) {
         val normalized = normalize(name)
+        val key = intent.component?.flattenToString() ?: intent.data.toString()
     }
 
     private val worker = Executors.newSingleThreadExecutor()
-    private val background = 0xff10161e.toInt()
-    private val surface = 0xff202b39.toInt()
-    private val accent = 0xff73f2c2.toInt()
-    private val muted = 0xffaebccc.toInt()
+    private val pageColor = 0xff151515.toInt()
+    private val surface = 0xff262626.toInt()
+    private val accent = 0xfff7931a.toInt()
+    private val muted = 0xffb7b7b7.toInt()
     private lateinit var query: EditText
     private lateinit var pad: GesturePad
     private lateinit var status: TextView
+    private val usage by lazy { getSharedPreferences("result_usage", MODE_PRIVATE) }
+    private val counts = mutableMapOf<String, Int>()
     private lateinit var contactsButton: Button
-    private lateinit var adapter: ArrayAdapter<String>
+    private lateinit var adapter: ArrayAdapter<Result>
     private var entries = emptyList<Result>()
     private var matches = emptyList<Result>()
     private var generation = 0
@@ -54,62 +61,26 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(pageColor)
             isFocusableInTouchMode = true
         }
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val safe = insets.getInsets(WindowInsets.Type.systemBars() or
                     WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
-                view.setPadding(dp(20) + safe.left, dp(12) + safe.top,
-                    dp(20) + safe.right, dp(8) + safe.bottom)
+                view.setPadding(dp(12) + safe.left, dp(12) + safe.top,
+                    dp(12) + safe.right, dp(8) + safe.bottom)
             } else {
-                view.setPadding(dp(20), dp(12), dp(20), dp(8))
+                view.setPadding(dp(12), dp(12), dp(12), dp(8))
             }
             insets
         }
         setContentView(root)
-        val padHeight = if (resources.configuration.screenHeightDp < 510) 100 else 162
-
-        root.addView(label("GestureZap", 30, Color.WHITE).apply {
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val title = label("⚡ GestureZap", 24, accent).apply {
             setTypeface(typeface, Typeface.BOLD)
-        })
-        root.addView(label("Aplicaciones y contactos", 15, muted))
-
-        query = EditText(this).apply {
-            hint = "Buscar por nombre"
-            isSingleLine = true
-            inputType = android.text.InputType.TYPE_CLASS_TEXT
-            setTextColor(Color.WHITE)
-            setHintTextColor(muted)
-            setPadding(dp(12), 0, dp(12), 0)
-            background = rounded(surface)
-            setText(savedInstanceState?.getString("query").orEmpty())
         }
-        root.addView(query, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
-        pad = GesturePad(this) { letter ->
-            if (letter == null) {
-                status.text = "Trazo sin reconocer. Prueba otra vez."
-            } else {
-                query.append(letter.toString())
-                query.setSelection(query.length())
-            }
-        }.apply {
-            background = rounded(surface)
-        }
-        root.addView(pad, LinearLayout.LayoutParams(-1, dp(padHeight)).apply { topMargin = dp(10) })
-
-        val controls = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val erase = button("Borrar letra") {
-            pad.clear()
-            val text = query.text
-            if (text.isNotEmpty()) text.delete(Character.offsetByCodePoints(text, text.length, -1), text.length)
-        }
-        val clear = button("Limpiar") {
-            pad.clear()
-            query.text.clear()
-            refreshResults()
-        }
+        header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         contactsButton = button("Activar contactos") {
             val state = getPreferences(MODE_PRIVATE)
             if (state.getBoolean("asked", false) &&
@@ -122,23 +93,44 @@ class MainActivity : Activity() {
                 requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), CONTACT_PERMISSION)
             }
         }
-        for (control in listOf(erase, clear, contactsButton)) {
-            controls.addView(control, LinearLayout.LayoutParams(0, -2, 1f))
-        }
-        root.addView(controls)
+        header.addView(contactsButton, LinearLayout.LayoutParams(-2, -2))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(52)))
 
-        status = label("", 14, muted).apply {
+        status = label("", 16, muted).apply {
+            gravity = Gravity.CENTER
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        root.addView(status)
-        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1)
+
+        adapter = object : ArrayAdapter<Result>(this, android.R.layout.simple_list_item_2) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = super.getView(position, convertView, parent)
+                val result = getItem(position) ?: return row
+                val name = row.findViewById<TextView>(android.R.id.text1)
+                val type = row.findViewById<TextView>(android.R.id.text2)
+                name.text = result.name
+                type.text = if (result.app == null) "Contacto" else "Aplicación"
+                val icon: Drawable? = result.app?.loadIcon(packageManager)
+                    ?: getDrawable(android.R.drawable.ic_menu_myplaces)
+                icon?.setBounds(0, 0, dp(28), dp(28))
+                name.compoundDrawablePadding = dp(12)
+                name.setCompoundDrawablesRelative(icon, null, null, null)
+                type.setPaddingRelative(dp(40), 0, 0, 0)
+                return row
+            }
+        }
         val list = ListView(this).apply {
             adapter = this@MainActivity.adapter
+            divider = android.graphics.drawable.ColorDrawable(pageColor)
+            dividerHeight = dp(2)
+            setDrawSelectorOnTop(true)
             setOnItemClickListener { _, _, position, _ ->
                 matches.getOrNull(position)?.let { result ->
                     try {
                         startActivity(result.intent)
+                        val count = (counts[result.key] ?: 0) + 1
+                        counts[result.key] = count
+                        usage.edit().putInt(result.key, count).apply()
                     } catch (_: android.content.ActivityNotFoundException) {
                         showUnavailable()
                     } catch (_: SecurityException) {
@@ -147,7 +139,49 @@ class MainActivity : Activity() {
                 }
             }
         }
-        root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+        pad = GesturePad(this) { letter ->
+            if (letter == null) {
+                Toast.makeText(this, "Trazo sin reconocer", Toast.LENGTH_SHORT).show()
+            } else {
+                query.append(letter.toString())
+                query.setSelection(query.length())
+                list.setSelection(0)
+            }
+        }.apply {
+            background = rounded(surface)
+            addView(list, FrameLayout.LayoutParams(-1, -1))
+            addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        }
+        root.addView(pad, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        query = EditText(this).apply {
+            hint = "Dibuja o escribe"
+            contentDescription = "Letras reconocidas. Pulsa para escribir"
+            isSingleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setTextColor(accent)
+            setHintTextColor(muted)
+            setPadding(dp(12), 0, dp(12), 0)
+            background = rounded(surface)
+            setText(savedInstanceState?.getString("query").orEmpty())
+        }
+        val controls = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val erase = button("⌫") {
+            pad.clear()
+            val text = query.text
+            if (text.isNotEmpty()) text.delete(Character.offsetByCodePoints(text, text.length, -1), text.length)
+        }.apply { contentDescription = "Borrar la última letra" }
+        val clear = button("×") {
+            pad.clear()
+            query.text.clear()
+            refreshResults()
+        }.apply { contentDescription = "Limpiar búsqueda" }
+        controls.addView(query, LinearLayout.LayoutParams(0, dp(48), 1f))
+        for (control in listOf(erase, clear)) {
+            controls.addView(control, LinearLayout.LayoutParams(dp(48), dp(52)))
+        }
+        root.addView(controls, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+
         query.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = refreshResults()
@@ -191,13 +225,15 @@ class MainActivity : Activity() {
                 if (activity.packageName == packageName) return@mapNotNull null
                 val component = ComponentName(activity.packageName, activity.name)
                 Result(info.loadLabel(packageManager).toString(),
-                    Intent(launcher).setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), false)
+                    Intent(launcher).setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), info)
             }
             val combined = apps + if (includeContacts) readContacts() else emptyList()
             val collator = Collator.getInstance()
             val sorted = combined.sortedWith { a, b -> collator.compare(a.name, b.name) }
+            val savedCounts = sorted.associate { it.key to usage.getInt(it.key, 0) }
             runOnUiThread {
                 if (!isDestroyed && request == generation) {
+                    counts.putAll(savedCounts)
                     entries = sorted
                     loading = false
                     refreshResults()
@@ -214,7 +250,7 @@ class MainActivity : Activity() {
                     while (cursor.moveToNext()) {
                         val name = cursor.getString(2)?.takeIf { it.isNotBlank() } ?: continue
                         val uri = Contacts.getLookupUri(cursor.getLong(0), cursor.getString(1)) ?: continue
-                        add(Result(name, Intent(Intent.ACTION_VIEW, uri), true))
+                        add(Result(name, Intent(Intent.ACTION_VIEW, uri)))
                     }
                 }
             }.orEmpty()
@@ -225,21 +261,18 @@ class MainActivity : Activity() {
 
     private fun refreshResults() {
         val term = normalize(query.text.toString().trim())
-        val filtered = entries.filter { it.normalized.contains(term) }
-        matches = if (term.isEmpty()) filtered else filtered.sortedByDescending {
-            it.normalized.startsWith(term)
-        }
+        matches = entries.filter { it.normalized.contains(term) }
+            .sortedWith(compareByDescending<Result> { it.normalized.startsWith(term) }
+                .thenByDescending { counts[it.key] ?: 0 })
         adapter.setNotifyOnChange(false)
         adapter.clear()
-        adapter.addAll(matches.map { result ->
-            result.name + if (result.contact) " · Contacto" else " · Aplicación"
-        })
+        adapter.addAll(matches)
         adapter.notifyDataSetChanged()
+        status.visibility = if (matches.isEmpty()) View.VISIBLE else View.GONE
         status.text = when {
             loading -> "Cargando…"
-            matches.isEmpty() -> "Sin resultados"
-            matches.size == 1 -> "1 resultado"
-            else -> "${matches.size} resultados"
+            term.isEmpty() -> "No hay aplicaciones ni contactos disponibles"
+            else -> "Sin resultados"
         }
     }
 
