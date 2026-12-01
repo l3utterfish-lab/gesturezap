@@ -15,7 +15,8 @@ import kotlin.math.hypot
 internal class GesturePad(
     context: Context,
     private val onLetter: (Char?) -> Unit,
-    private val onEdit: (Edit) -> Unit
+    private val onEdit: (Edit) -> Unit,
+    private val onScroll: (Int) -> Unit = {}
 ) : FrameLayout(context) {
     enum class Edit { SPACE, BACKSPACE }
 
@@ -27,10 +28,12 @@ internal class GesturePad(
     private val current = mutableListOf<InkPoint>()
     private var interaction = Interaction.PENDING
     private var listTracking = false
+    private var scrollY = 0f
+    private var scrollStarted = false
     private val bounds = RectF()
     private val rail = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x99f7931a.toInt()
-        strokeWidth = 3 * density
+        color = 0xfff7931a.toInt()
+        strokeWidth = 5 * density
         strokeCap = Paint.Cap.ROUND
     }
     private val path = Path()
@@ -41,8 +44,9 @@ internal class GesturePad(
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
+    private var pendingLetter: Char? = null
     private val recognize = Runnable {
-        val letter = LetterRecognizer.recognize(strokes)
+        val letter = pendingLetter
         clear()
         onLetter(letter)
     }
@@ -51,6 +55,7 @@ internal class GesturePad(
         removeCallbacks(recognize)
         strokes.clear()
         current.clear()
+        pendingLetter = null
         path.reset()
         bounds.setEmpty()
         invalidate()
@@ -65,9 +70,9 @@ internal class GesturePad(
         super.dispatchDraw(canvas)
         canvas.drawPath(path, ink)
         if (height >= 64 * density) {
-            val x = width - 7 * density
+            val x = width - 27 * density
             val center = height / 2f
-            canvas.drawLine(x, center - 18 * density, x, center + 18 * density, rail)
+            canvas.drawLine(x, center - 26 * density, x, center + 26 * density, rail)
         }
     }
 
@@ -75,19 +80,29 @@ internal class GesturePad(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 removeCallbacks(recognize)
-                val edge = event.x >= width - 24 * density
+                val edge = event.x >= width - 42 * density
                 if (strokes.isNotEmpty() && (edge || !nearPreviousStrokes(event.x, event.y))) {
                     recognize.run()
                 }
                 current.clear()
                 current.add(InkPoint(event.x, event.y))
                 interaction = if (edge) Interaction.SCROLL else Interaction.PENDING
+                scrollY = event.y
+                scrollStarted = false
                 listTracking = strokes.isEmpty()
                 if (listTracking) super.dispatchTouchEvent(event)
             }
             MotionEvent.ACTION_MOVE -> {
                 if (interaction == Interaction.SCROLL) {
-                    super.dispatchTouchEvent(event)
+                    val delta = (scrollY - event.y).toInt()
+                    if (!scrollStarted && abs(delta) > slop) {
+                        cancelList(event)
+                        scrollStarted = true
+                    }
+                    if (scrollStarted && delta != 0) {
+                        onScroll(delta)
+                        scrollY -= delta
+                    }
                     return true
                 }
                 if (current.isEmpty()) return true
@@ -102,7 +117,8 @@ internal class GesturePad(
             }
             MotionEvent.ACTION_UP -> {
                 if (interaction == Interaction.SCROLL) {
-                    super.dispatchTouchEvent(event)
+                    if (listTracking) super.dispatchTouchEvent(event)
+                    listTracking = false
                     return true
                 }
                 if (current.isEmpty()) return true
@@ -126,7 +142,11 @@ internal class GesturePad(
                 current.clear()
                 listTracking = false
                 redrawInk()
-                if (strokes.isNotEmpty()) postDelayed(recognize, 320)
+                if (strokes.isNotEmpty()) {
+                    pendingLetter = LetterRecognizer.recognize(strokes)
+                    val mayContinue = isVerticalFirstStroke() || pendingLetter == null || pendingLetter == 'P'
+                    postDelayed(recognize, if (mayContinue) 550 else 320)
+                }
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
                 cancelList(event)
@@ -151,9 +171,13 @@ internal class GesturePad(
         return if (dx > 0) Edit.SPACE else Edit.BACKSPACE
     }
 
+    private fun isVerticalFirstStroke(): Boolean =
+        strokes.size == 1 && bounds.height() > 0 && bounds.width() <= bounds.height() * 0.3f
+
     private fun nearPreviousStrokes(x: Float, y: Float): Boolean {
         val margin = maxOf(24 * density, maxOf(bounds.width(), bounds.height()) * 0.22f)
-        return x in (bounds.left - margin)..(bounds.right + margin) &&
+        val horizontalMargin = if (isVerticalFirstStroke()) maxOf(margin, bounds.height()) else margin
+        return x in (bounds.left - horizontalMargin)..(bounds.right + horizontalMargin) &&
             y in (bounds.top - margin)..(bounds.bottom + margin)
     }
 
