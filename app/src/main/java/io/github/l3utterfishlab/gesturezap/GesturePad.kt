@@ -8,13 +8,17 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
+import kotlin.math.abs
 import kotlin.math.hypot
 
 /** Draws over the results while keeping a narrow scroll strip at the right edge. */
 internal class GesturePad(
     context: Context,
-    private val onLetter: (Char?) -> Unit
+    private val onLetter: (Char?) -> Unit,
+    private val onEdit: (Edit) -> Unit
 ) : FrameLayout(context) {
+    enum class Edit { SPACE, BACKSPACE }
+
     private enum class Interaction { PENDING, SCROLL, INK }
 
     private val density = resources.displayMetrics.density
@@ -111,6 +115,12 @@ internal class GesturePad(
                 }
                 if (moved) {
                     beginInk(event)
+                    val edit = if (strokes.isEmpty()) horizontalEdit() else null
+                    if (edit != null) {
+                        clear()
+                        onEdit(edit)
+                        return true
+                    }
                     strokes.add(current.toList())
                 }
                 current.clear()
@@ -125,6 +135,20 @@ internal class GesturePad(
             }
         }
         return true
+    }
+
+    private fun horizontalEdit(): Edit? {
+        val first = current.first()
+        val dx = current.last().x - first.x
+        val distance = abs(dx)
+        if (distance < maxOf(64 * density, width * 0.22f)) return null
+        val deviation = maxOf(5 * density, distance * 0.09f)
+        if (current.any { abs(it.y - first.y) > deviation }) return null
+        val travel = current.zipWithNext().sumOf { (a, b) ->
+            hypot(b.x - a.x, b.y - a.y).toDouble()
+        }
+        if (travel > distance * 1.18) return null
+        return if (dx > 0) Edit.SPACE else Edit.BACKSPACE
     }
 
     private fun nearPreviousStrokes(x: Float, y: Float): Boolean {
