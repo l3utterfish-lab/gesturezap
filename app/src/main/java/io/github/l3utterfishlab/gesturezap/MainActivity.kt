@@ -139,15 +139,20 @@ class MainActivity : Activity() {
                 }
             }
         }
-        pad = GesturePad(this) { letter ->
+        pad = GesturePad(this, onLetter = { letter ->
             if (letter == null) {
                 Toast.makeText(this, "Trazo sin reconocer", Toast.LENGTH_SHORT).show()
             } else {
-                query.append(letter.toString())
-                query.setSelection(query.length())
+                appendQuery(letter.toString())
                 list.setSelection(0)
             }
-        }.apply {
+        }, onEdit = { edit ->
+            when (edit) {
+                GesturePad.Edit.SPACE -> appendQuery(" ")
+                GesturePad.Edit.BACKSPACE -> eraseLastCharacter()
+            }
+            list.setSelection(0)
+        }).apply {
             background = rounded(surface)
             addView(list, FrameLayout.LayoutParams(-1, -1))
             addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
@@ -168,8 +173,7 @@ class MainActivity : Activity() {
         val controls = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val erase = button("⌫") {
             pad.clear()
-            val text = query.text
-            if (text.isNotEmpty()) text.delete(Character.offsetByCodePoints(text, text.length, -1), text.length)
+            eraseLastCharacter()
         }.apply { contentDescription = "Borrar la última letra" }
         val clear = button("×") {
             pad.clear()
@@ -208,6 +212,18 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, grants: IntArray) {
         super.onRequestPermissionsResult(code, permissions, grants)
         if (code == CONTACT_PERMISSION) loadResults()
+    }
+
+    private fun appendQuery(value: String) {
+        query.append(value)
+        query.setSelection(query.length())
+    }
+
+    private fun eraseLastCharacter() {
+        val text = query.text
+        if (text.isNotEmpty()) {
+            text.delete(Character.offsetByCodePoints(text, text.length, -1), text.length)
+        }
     }
 
     private fun loadResults() {
