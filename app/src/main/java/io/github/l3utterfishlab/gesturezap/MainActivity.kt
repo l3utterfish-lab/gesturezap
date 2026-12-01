@@ -102,7 +102,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
 
-        adapter = object : ArrayAdapter<Result>(this, android.R.layout.simple_list_item_2) {
+        adapter = object : ArrayAdapter<Result>(this, android.R.layout.simple_list_item_2, android.R.id.text1) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val row = super.getView(position, convertView, parent)
                 val result = getItem(position) ?: return row
