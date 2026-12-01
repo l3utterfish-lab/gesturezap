@@ -22,7 +22,25 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+        shell: bash
+        run: |
+          sdk_root="${ANDROID_HOME:-$RUNNER_TEMP/android-sdk}"
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if ! command -v sdkmanager >/dev/null && [[ ! -x "$sdkmanager" ]]; then
+            curl --fail --location --retry 3 --silent --show-error \
+              https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+              --output "$RUNNER_TEMP/android-tools.zip"
+            unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$RUNNER_TEMP/android-tools"
+            mkdir -p "$sdk_root/cmdline-tools"
+            mv "$RUNNER_TEMP/android-tools/cmdline-tools" "$sdk_root/cmdline-tools/latest"
+          fi
+          if command -v sdkmanager >/dev/null; then sdkmanager="$(command -v sdkmanager)"; fi
+          set +o pipefail
+          yes | "$sdkmanager" --sdk_root="$sdk_root" --licenses > /dev/null
+          set -o pipefail
+          "$sdkmanager" --sdk_root="$sdk_root" 'platforms;android-35' 'build-tools;34.0.0'
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
       - name: Build and lint
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
       - name: Upload installable APK
