@@ -215,8 +215,8 @@ class MainActivity : Activity() {
             PackageManager.PERMISSION_GRANTED
         contactsButton.visibility = if (includeContacts) View.GONE else View.VISIBLE
         val request = ++generation
-        entries = emptyList()
-        loading = true
+        if (!includeContacts) entries = entries.filter { it.app != null }
+        loading = entries.isEmpty()
         refreshResults()
         worker.execute {
             val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -227,17 +227,24 @@ class MainActivity : Activity() {
                 Result(info.loadLabel(packageManager).toString(),
                     Intent(launcher).setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), info)
             }
-            val combined = apps + if (includeContacts) readContacts() else emptyList()
             val collator = Collator.getInstance()
-            val sorted = combined.sortedWith { a, b -> collator.compare(a.name, b.name) }
-            val savedCounts = sorted.associate { it.key to usage.getInt(it.key, 0) }
-            runOnUiThread {
-                if (!isDestroyed && request == generation) {
-                    counts.putAll(savedCounts)
-                    entries = sorted
-                    loading = false
-                    refreshResults()
-                }
+            val sortedApps = apps.sortedWith { a, b -> collator.compare(a.name, b.name) }
+            postResults(request, sortedApps, waitingForContacts = includeContacts)
+            if (includeContacts) {
+                val combined = (apps + readContacts()).sortedWith { a, b -> collator.compare(a.name, b.name) }
+                postResults(request, combined, waitingForContacts = false)
+            }
+        }
+    }
+
+    private fun postResults(request: Int, results: List<Result>, waitingForContacts: Boolean) {
+        val savedCounts = results.associate { it.key to usage.getInt(it.key, 0) }
+        runOnUiThread {
+            if (!isDestroyed && request == generation) {
+                for ((key, count) in savedCounts) counts.getOrPut(key) { count }
+                entries = results
+                loading = waitingForContacts
+                refreshResults()
             }
         }
     }
