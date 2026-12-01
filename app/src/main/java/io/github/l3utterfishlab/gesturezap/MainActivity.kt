@@ -152,7 +152,7 @@ class MainActivity : Activity() {
                 GesturePad.Edit.BACKSPACE -> eraseLastCharacter()
             }
             list.setSelection(0)
-        }).apply {
+        }, onScroll = list::scrollListBy).apply {
             background = rounded(surface)
             addView(list, FrameLayout.LayoutParams(-1, -1))
             addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
