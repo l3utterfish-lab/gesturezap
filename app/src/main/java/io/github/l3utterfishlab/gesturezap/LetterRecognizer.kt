@@ -23,23 +23,32 @@ internal object LetterRecognizer {
         'U' to "00 07 29 69 87 80", 'V' to "00 49 80",
         'W' to "00 29 44 69 80", 'X' to "00 89|80 09",
         'Y' to "00 44 80|44 49", 'Z' to "00 80 09 89"
-    ).mapValues { (_, shape) ->
-        sample(shape.split('|').map { stroke ->
-            stroke.split(' ').map { InkPoint(it[0].digitToInt().toFloat(), it[1].digitToInt().toFloat()) }
-        })
+    ).mapValues { listOf(it.value) }.toMutableMap().apply {
+        getValue('H').let { put('H', it + listOf("09 00|80 89 84 04", "00 09|80 84 04|84 89", "00 04 84 80|89 84 04 09")) }
+        getValue('P').let { put('P', it + listOf("09 00|00 50 72 73 54 04", "09 00 60 81 83 64 04", "40 20 02 07 09|00 60 82 73 04")) }
+        getValue('R').let { put('R', it + listOf("09 00 50 72 73 54 04 89", "00 50 81 83 64 04 89|00 09", "09 00 60 81 82 63 03 89", "09 00 60 82 64 04 49", "00 50 72 73 54 04|00 09|04 89")) }
+        getValue('I').let { put('I', it + "00 09") }
+    }.flatMap { (letter, shapes) ->
+        shapes.map { shape ->
+            letter to sample(shape.split('|').map { stroke ->
+                stroke.split(' ').map { InkPoint(it[0].digitToInt().toFloat(), it[1].digitToInt().toFloat()) }
+            })
+        }
     }
-
-    private val simpleI = sample(listOf(listOf(InkPoint(0f, 0f), InkPoint(0f, 9f))))
 
     fun recognize(strokes: List<List<InkPoint>>): Char? {
         val ink = sample(strokes)
         if (ink.isEmpty()) return null
-        val scores = templates.mapValues { (letter, shape) ->
+        var bestLetter: Char? = null
+        var bestDistance = 0.19
+        for ((letter, shape) in templates) {
             val score = distance(ink, shape)
-            if (letter == 'I') minOf(score, distance(ink, simpleI)) else score
+            if (score < bestDistance) {
+                bestDistance = score
+                bestLetter = letter
+            }
         }
-        val best = scores.minBy { it.value }
-        return best.key.takeIf { best.value <= 0.19 }
+        return bestLetter
     }
 
     private fun sample(strokes: List<List<InkPoint>>): List<InkPoint> {
