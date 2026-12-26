@@ -27,14 +27,28 @@ internal class Card(private val activity: Activity, title: String) {
         text(title, 26f, ACCENT, bold = true)
     }
 
-    fun text(value: String, size: Float, color: Int, bold: Boolean = false, top: Int = 10) {
+    fun text(value: String, size: Float, color: Int, bold: Boolean = false) {
         content.addView(TextView(activity).apply {
             text = value
             textSize = size
             gravity = Gravity.CENTER
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+    }
+
+    fun heading(icon: Int, value: String) {
+        content.addView(TextView(activity).apply {
+            text = value
+            textSize = 17f
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(INK)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+            compoundDrawablePadding = dp(8)
+        }, LinearLayout.LayoutParams(-2, -2).apply {
+            topMargin = dp(18)
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
     }
 
     fun row(vararg buttons: Button) {

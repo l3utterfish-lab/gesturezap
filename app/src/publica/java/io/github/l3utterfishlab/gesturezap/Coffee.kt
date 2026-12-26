@@ -42,9 +42,9 @@ internal fun showCoffee(activity: Activity): AlertDialog {
         fun amount(sats: Int) = button(String.format(Locale.getDefault(), "%,d", sats)) { open("$SATS_PAGE#sats=$sats") }
 
         text(activity.getString(R.string.coffee_intro), 16f, Card.INK)
-        text(activity.getString(R.string.coffee_euros), 15f, Card.MUTED, top = 18)
+        heading(R.drawable.ic_euro, activity.getString(R.string.coffee_euros))
         row(button("Ko-fi · PayPal", main = true) { open(EURO_PAGE) })
-        text(activity.getString(R.string.coffee_sats), 15f, Card.MUTED, top = 18)
+        heading(R.drawable.ic_bitcoin, activity.getString(R.string.coffee_sats))
         row(amount(1000), amount(5000), amount(10000))
         row(
             button(activity.getString(R.string.coffee_other_amount)) { open(SATS_PAGE) },
