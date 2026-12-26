@@ -1,6 +1,7 @@
 <resources>
     <string name="about_intro">Trova app e contatti disegnando lettere con il dito.</string>
     <string name="coffee_title">Offrimi un caffè</string>
+    <string name="coffee_intro">GestureZap è gratuita e senza pubblicità. Se ti è utile, puoi sostenerla.</string>
     <string name="coffee_euros">In euro</string>
     <string name="coffee_sats">In sats</string>
     <string name="coffee_other_amount">Altro importo</string>

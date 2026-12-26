@@ -1,6 +1,7 @@
 <resources>
     <string name="about_intro">Trouvez applications et contacts en dessinant des lettres du doigt.</string>
     <string name="coffee_title">Offrez-moi un café</string>
+    <string name="coffee_intro">GestureZap est gratuite et sans publicité. Si elle vous est utile, vous pouvez la soutenir.</string>
     <string name="coffee_euros">En euros</string>
     <string name="coffee_sats">En sats</string>
     <string name="coffee_other_amount">Autre montant</string>

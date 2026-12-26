@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 1.2.1
+
+- Nuevo diseño para «Invítame a un café» y «Acerca de», con el logo y el estilo de la página de apoyo.
+
 ## 1.2.0
 
 - Una taza de café, arriba a la derecha, permite apoyar el proyecto en euros (Ko-fi) o en sats. Antes estaba dentro de «Acerca de».
