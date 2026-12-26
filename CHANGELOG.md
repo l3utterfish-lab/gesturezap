@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 1.2.0
+
+- Una taza de café, arriba a la derecha, permite apoyar el proyecto en euros (Ko-fi) o en sats. Antes estaba dentro de «Acerca de».
+- «Activar contactos» pasa a una fila propia, debajo del título.
+
 ## 1.1.0
 
 - La app está en español, inglés, portugués, francés, italiano y alemán. Usa el idioma del móvil y, si no lo tiene, el inglés. En Android 13 o posterior se puede elegir otro en los ajustes del sistema.

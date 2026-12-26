@@ -1,10 +1,12 @@
 <resources>
     <string name="about_intro">Trouvez applications et contacts en dessinant des lettres du doigt.</string>
-    <string name="about_coffee">Offrez-moi un café (sats)</string>
-    <string name="about_other_amount">Autre montant</string>
-    <string name="about_copy_address">Copier l’adresse</string>
-    <string name="about_copied">Copiée : %1$s</string>
-    <string name="about_no_browser">Aucun navigateur disponible</string>
+    <string name="coffee_title">Offrez-moi un café</string>
+    <string name="coffee_euros">En euros</string>
+    <string name="coffee_sats">En sats</string>
+    <string name="coffee_other_amount">Autre montant</string>
+    <string name="coffee_copy_address">Copier l’adresse</string>
+    <string name="coffee_copied">Copiée : %1$s</string>
+    <string name="coffee_no_browser">Aucun navigateur disponible</string>
     <string name="about_close">Fermer</string>
     <string name="about_details">Version %1$s. Gratuite, open source (MIT) et privée : l’application n’a pas accès à Internet.\nÉcriture entraînée avec UJIpenchars2 (CC BY 4.0).</string>
 </resources>

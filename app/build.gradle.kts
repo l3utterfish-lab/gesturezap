@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.l3utterfishlab.gesturezap"
         minSdk = 23
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.1.0"
+        versionCode = 17
+        versionName = "1.2.0"
     }
 
     // Lists the translations in the system's language settings for each app (Android 13).

@@ -1,10 +1,12 @@
 <resources>
     <string name="about_intro">Finden Sie Apps und Kontakte, indem Sie Buchstaben mit dem Finger zeichnen.</string>
-    <string name="about_coffee">Spendieren Sie mir einen Kaffee (Sats)</string>
-    <string name="about_other_amount">Anderer Betrag</string>
-    <string name="about_copy_address">Adresse kopieren</string>
-    <string name="about_copied">Kopiert: %1$s</string>
-    <string name="about_no_browser">Kein Browser verfügbar</string>
+    <string name="coffee_title">Spendieren Sie mir einen Kaffee</string>
+    <string name="coffee_euros">In Euro</string>
+    <string name="coffee_sats">In Sats</string>
+    <string name="coffee_other_amount">Anderer Betrag</string>
+    <string name="coffee_copy_address">Adresse kopieren</string>
+    <string name="coffee_copied">Kopiert: %1$s</string>
+    <string name="coffee_no_browser">Kein Browser verfügbar</string>
     <string name="about_close">Schließen</string>
     <string name="about_details">Version %1$s. Kostenlos, quelloffen (MIT) und privat: Die App hat keinen Internetzugriff.\nHandschrift trainiert mit UJIpenchars2 (CC BY 4.0).</string>
 </resources>

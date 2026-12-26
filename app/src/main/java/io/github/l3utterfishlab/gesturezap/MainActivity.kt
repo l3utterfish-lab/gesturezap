@@ -97,8 +97,10 @@ class MainActivity : Activity() {
                 requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), CONTACT_PERMISSION)
             }
         }
-        header.addView(contactsButton, LinearLayout.LayoutParams(-2, -2))
+        addSupportButton(header)
         root.addView(header, LinearLayout.LayoutParams(-1, dp(52)))
+        // On its own row: next to the title it does not fit in every language.
+        root.addView(contactsButton, LinearLayout.LayoutParams(-1, dp(52)))
 
         status = label("", 16, muted).apply {
             gravity = Gravity.CENTER
