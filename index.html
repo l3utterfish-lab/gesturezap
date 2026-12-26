@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://coinos.io">
+<meta name="referrer" content="no-referrer">
+<title>Support GestureZap</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #151515; color: #f2f2f2; font: 18px/1.5 system-ui, sans-serif; }
+  main { max-width: 440px; margin: 0 auto; padding: 32px 20px; }
+  h1 { margin: 0 0 8px; color: #f7931a; font-size: 30px; }
+  p { margin: 0 0 20px; }
+  .amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  button, .open, input { width: 100%; min-height: 52px; border: 0; border-radius: 12px; font: inherit; text-align: center; }
+  button { background: #262626; color: #f7931a; cursor: pointer; }
+  button[aria-pressed=true] { background: #f7931a; color: #151515; font-weight: 700; }
+  .open { display: grid; place-items: center; margin: 14px 0 10px; background: #ffe320; color: #151515; font-weight: 700; text-decoration: none; }
+  form { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  form button { width: auto; padding: 0 20px; }
+  input { background: #262626; color: #f2f2f2; padding: 0 12px; }
+  :focus-visible { outline: 3px solid #ffe320; outline-offset: 2px; }
+  #status { min-height: 27px; margin: 20px 0 0; }
+  .small { margin-top: 32px; color: #b7b7b7; font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-text="heading">⚡ Buy me a coffee</h1>
+  <p data-text="intro">GestureZap is free and has no ads. If you find it useful, you can support it with sats.</p>
+  <div class="amounts">
+    <button type="button" data-sats="1000">1,000</button>
+    <button type="button" data-sats="5000">5,000</button>
+    <button type="button" data-sats="10000">10,000</button>
+  </div>
+  <form id="other">
+    <input id="custom" type="number" inputmode="numeric" min="1" max="1000000" step="1" required placeholder="Other amount in sats" aria-label="Other amount in sats">
+    <button data-text="prepare">Prepare</button>
+  </form>
+  <p id="status" role="status"></p>
+  <div id="ready" hidden>
+    <a class="open" id="open" data-text="open">Open my wallet</a>
+    <button type="button" id="copy" data-text="copy">Copy invoice</button>
+  </div>
+  <p class="small" id="small">You can also send to <strong>l3utterfish@coinos.io</strong> from any Lightning wallet. This page uses no cookies or trackers: it only connects to coinos.io to prepare the invoice.</p>
+</main>
+<script>
+  const ADDRESS = 'https://coinos.io/.well-known/lnurlp/l3utterfish';
+  const $ = id => document.getElementById(id);
+  const TEXTS = {
+    es: {
+      title: "Apoya GestureZap",
+      heading: "⚡ Invítame a un café",
+      intro: "GestureZap es gratuita y no tiene anuncios. Si te resulta útil, puedes apoyarla con sats.",
+      other: "Otra cantidad en sats",
+      prepare: "Preparar",
+      open: "Abrir mi monedero",
+      copy: "Copiar factura",
+      small: "También puedes enviar a @ desde cualquier monedero Lightning. Esta página no usa cookies ni rastreadores: solo se conecta a coinos.io para preparar la factura.",
+      preparing: "Preparando # sats…",
+      ready: "Factura de # sats lista.",
+      failed: "No se ha podido preparar la factura. Prueba otra vez o usa la dirección de abajo.",
+      copied: "Factura copiada.",
+      notCopied: "No se ha podido copiar.",
+    },
+    en: {
+      title: "Support GestureZap",
+      heading: "⚡ Buy me a coffee",
+      intro: "GestureZap is free and has no ads. If you find it useful, you can support it with sats.",
+      other: "Other amount in sats",
+      prepare: "Prepare",
+      open: "Open my wallet",
+      copy: "Copy invoice",
+      small: "You can also send to @ from any Lightning wallet. This page uses no cookies or trackers: it only connects to coinos.io to prepare the invoice.",
+      preparing: "Preparing # sats…",
+      ready: "Invoice for # sats ready.",
+      failed: "The invoice could not be prepared. Try again or use the address below.",
+      copied: "Invoice copied.",
+      notCopied: "Could not copy.",
+    },
+    pt: {
+      title: "Apoie o GestureZap",
+      heading: "⚡ Me pague um café",
+      intro: "O GestureZap é gratuito e não tem anúncios. Se for útil para você, pode apoiá-lo com sats.",
+      other: "Outro valor em sats",
+      prepare: "Preparar",
+      open: "Abrir minha carteira",
+      copy: "Copiar fatura",
+      small: "Você também pode enviar para @ de qualquer carteira Lightning. Esta página não usa cookies nem rastreadores: só se conecta a coinos.io para preparar a fatura.",
+      preparing: "Preparando # sats…",
+      ready: "Fatura de # sats pronta.",
+      failed: "Não foi possível preparar a fatura. Tente de novo ou use o endereço abaixo.",
+      copied: "Fatura copiada.",
+      notCopied: "Não foi possível copiar.",
+    },
+    fr: {
+      title: "Soutenez GestureZap",
+      heading: "⚡ Offrez-moi un café",
+      intro: "GestureZap est gratuite et sans publicité. Si elle vous est utile, vous pouvez la soutenir avec des sats.",
+      other: "Montant en sats",
+      prepare: "Préparer",
+      open: "Ouvrir mon portefeuille",
+      copy: "Copier la facture",
+      small: "Vous pouvez aussi envoyer à @ depuis n’importe quel portefeuille Lightning. Cette page n’utilise ni cookies ni traceurs : elle se connecte uniquement à coinos.io pour préparer la facture.",
+      preparing: "Préparation de # sats…",
+      ready: "Facture de # sats prête.",
+      failed: "Impossible de préparer la facture. Réessayez ou utilisez l’adresse ci-dessous.",
+      copied: "Facture copiée.",
+      notCopied: "Impossible de copier.",
+    },
+    it: {
+      title: "Sostieni GestureZap",
+      heading: "⚡ Offrimi un caffè",
+      intro: "GestureZap è gratuita e senza pubblicità. Se ti è utile, puoi sostenerla con dei sats.",
+      other: "Altro importo in sats",
+      prepare: "Prepara",
+      open: "Apri il mio portafoglio",
+      copy: "Copia fattura",
+      small: "Puoi anche inviare a @ da qualsiasi portafoglio Lightning. Questa pagina non usa cookie né tracker: si collega solo a coinos.io per preparare la fattura.",
+      preparing: "Preparazione di # sats…",
+      ready: "Fattura di # sats pronta.",
+      failed: "Impossibile preparare la fattura. Riprova o usa l’indirizzo qui sotto.",
+      copied: "Fattura copiata.",
+      notCopied: "Impossibile copiare.",
+    },
+    de: {
+      title: "GestureZap unterstützen",
+      heading: "⚡ Spendieren Sie mir einen Kaffee",
+      intro: "GestureZap ist kostenlos und werbefrei. Wenn Ihnen die App nützt, können Sie sie mit Sats unterstützen.",
+      other: "Betrag in Sats",
+      prepare: "Erstellen",
+      open: "Meine Wallet öffnen",
+      copy: "Rechnung kopieren",
+      small: "Sie können auch von jeder Lightning-Wallet an @ senden. Diese Seite verwendet weder Cookies noch Tracker: Sie verbindet sich nur mit coinos.io, um die Rechnung zu erstellen.",
+      preparing: "Rechnung über # Sats wird erstellt…",
+      ready: "Rechnung über # Sats ist bereit.",
+      failed: "Die Rechnung konnte nicht erstellt werden. Versuchen Sie es erneut oder verwenden Sie die Adresse unten.",
+      copied: "Rechnung kopiert.",
+      notCopied: "Kopieren nicht möglich.",
+    },
+  };
+  // First language of the browser that has a translation, or English.
+  const lang = (navigator.languages || [navigator.language]).map(l => l.slice(0, 2).toLowerCase()).find(l => Object.hasOwn(TEXTS, l)) || 'en';
+  const text = TEXTS[lang];
+  const format = sats => sats.toLocaleString(lang, { useGrouping: 'always' });
+  const withSats = (sentence, sats) => sentence.replace('#', format(sats));
+  document.documentElement.lang = lang;
+  document.title = text.title;
+  document.querySelectorAll('[data-text]').forEach(e => { e.textContent = text[e.dataset.text]; });
+  document.querySelectorAll('[data-sats]').forEach(b => { b.textContent = format(Number(b.dataset.sats)); });
+  $('custom').placeholder = text.other;
+  $('custom').setAttribute('aria-label', text.other);
+  const [before, after] = text.small.split('@');
+  const address = document.createElement('strong');
+  address.textContent = 'l3utterfish@coinos.io';
+  $('small').replaceChildren(before, address, after);
+  let request = 0;
+  let invoice = '';
+
+  /** Amount written in the invoice itself, in sats. */
+  function invoiceSats(pr) {
+    const match = /^lnbc(\d+)([munp])1/.exec(pr);
+    return match ? Number(match[1]) * { m: 1e5, u: 100, n: 0.1, p: 0.0001 }[match[2]] : NaN;
+  }
+
+  async function getJson(url) {
+    const response = await fetch(url, { credentials: 'omit' });
+    if (!response.ok) throw new Error(response.status);
+    return response.json();
+  }
+
+  async function prepare(sats) {
+    const mine = ++request;
+    $('ready').hidden = true;
+    document.querySelectorAll('[data-sats]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.sats) === sats));
+    $('status').textContent = withSats(text.preparing, sats);
+    try {
+      const info = await getJson(ADDRESS);
+      const url = new URL(info.callback);
+      if (url.origin !== 'https://coinos.io') throw new Error('callback');
+      url.searchParams.set('amount', sats * 1000);
+      const { pr } = await getJson(url);
+      if (Math.abs(invoiceSats(pr) - sats) > 0.001) throw new Error('amount');
+      if (mine !== request) return;
+      invoice = pr;
+      $('open').href = `lightning:${pr}`;
+      $('status').textContent = withSats(text.ready, sats);
+      $('ready').hidden = false;
+    } catch {
+      if (mine === request) $('status').textContent = text.failed;
+    }
+  }
+
+  document.querySelectorAll('[data-sats]').forEach(b => b.addEventListener('click', () => prepare(Number(b.dataset.sats))));
+  $('other').addEventListener('submit', event => { event.preventDefault(); prepare(Number($('custom').value)); });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(invoice); $('status').textContent = text.copied; }
+    catch { $('status').textContent = text.notCopied; }
+  });
+  function fromLink() {
+    const sats = Number(/^#sats=(\d{1,7})$/.exec(location.hash)?.[1]);
+    if (sats >= 1 && sats <= 1000000) prepare(sats);
+  }
+  addEventListener('hashchange', fromLink);
+  fromLink();
+</script>
+</body>
+</html>
