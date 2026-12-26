@@ -1,0 +1,30 @@
+<resources>
+    <string name="activate_contacts">Kontakte aktivieren</string>
+    <string name="type_contact">Kontakt</string>
+    <string name="type_app">App</string>
+    <string name="stroke_unrecognized">Strich nicht erkannt</string>
+    <string name="query_hint">Malen oder tippen</string>
+    <string name="query_description">Erkannte Buchstaben. Zum Tippen berühren</string>
+    <string name="erase_last">Letzten Buchstaben löschen</string>
+    <string name="clear_search">Suche leeren</string>
+    <string name="loading">Wird geladen…</string>
+    <string name="nothing_available">Keine Apps oder Kontakte verfügbar</string>
+    <string name="no_results">Keine Ergebnisse</string>
+    <string name="cannot_open">Das Ergebnis konnte nicht geöffnet werden</string>
+    <string name="diagnostic_repeat">Letzten wiederholen</string>
+    <string name="diagnostic_repeat_done">Probe gelöscht. Bitte noch einmal zeichnen.</string>
+    <string name="diagnostic_restart">Neu beginnen</string>
+    <string name="diagnostic_restart_question">Gespeicherte Proben: %1$d. Alle löschen?</string>
+    <string name="diagnostic_no">Nein</string>
+    <string name="diagnostic_delete">Löschen</string>
+    <string name="diagnostic_share">Teilen</string>
+    <string name="diagnostic_share_title">Proben teilen</string>
+    <string name="diagnostic_intro">Schreiben Sie ganz natürlich, wie immer. Sie können aufhören und später weitermachen.</string>
+    <string name="diagnostic_draw">"Zeichnen:  %1$s      %2$d/%3$d"</string>
+    <string name="diagnostic_finished">Fertig: %1$d von %2$d. Tippen Sie auf Teilen.</string>
+    <string name="diagnostic_result">Verlangt: %1$s, erkannt: %2$s</string>
+    <string name="diagnostic_split">Lange Pause zwischen den Strichen: Im Normalbetrieb wäre der Buchstabe getrennt worden</string>
+    <string name="diagnostic_space">LEERZEICHEN</string>
+    <string name="diagnostic_erase">LÖSCHEN</string>
+    <string name="diagnostic_none">KEINER</string>
+</resources>

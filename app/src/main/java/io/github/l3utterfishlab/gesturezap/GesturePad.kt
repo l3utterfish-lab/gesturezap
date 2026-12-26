@@ -16,9 +16,16 @@ internal class GesturePad(
     context: Context,
     private val onLetter: (Char?) -> Unit,
     private val onEdit: (Edit) -> Unit,
-    private val onScroll: (Int) -> Unit = {}
+    private val onScroll: (Int) -> Unit = {},
+    private val onCapture: ((Capture) -> Unit)? = null
 ) : FrameLayout(context) {
     enum class Edit { SPACE, BACKSPACE }
+
+    /**
+     * What the diagnostic screen stores. [split] tells that normal use would have ended the letter early.
+     * Coordinates are in pixels.
+     */
+    class Capture(val strokes: List<List<InkPoint>>, val result: Recognition?, val edit: Edit?, val split: Boolean)
 
     private enum class Interaction { PENDING, SCROLL, INK }
 
@@ -28,6 +35,7 @@ internal class GesturePad(
     private val current = mutableListOf<InkPoint>()
     private var interaction = Interaction.PENDING
     private var listTracking = false
+    private var scrollX = 0f
     private var scrollY = 0f
     private var scrollStarted = false
     private val bounds = RectF()
@@ -44,18 +52,28 @@ internal class GesturePad(
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-    private var pendingLetter: Char? = null
-    private val recognize = Runnable {
-        val letter = pendingLetter
+    private var pending: Recognition? = null
+    // A horizontal line may be a swipe or the first bar of T, E or F: the next stroke decides.
+    private var pendingEdit: Edit? = null
+    private var deadline = 0L
+    private var split = false
+    private val commit = Runnable {
+        val capture = Capture(strokes.toList(), pending, pendingEdit ?: strokes.singleOrNull()?.let(::swipe), split)
         clear()
-        onLetter(letter)
+        when {
+            onCapture != null -> onCapture.invoke(capture)
+            capture.edit != null -> onEdit(capture.edit)
+            else -> onLetter(capture.result?.letter)
+        }
     }
 
     fun clear() {
-        removeCallbacks(recognize)
+        removeCallbacks(commit)
         strokes.clear()
         current.clear()
-        pendingLetter = null
+        pending = null
+        pendingEdit = null
+        split = false
         path.reset()
         bounds.setEmpty()
         invalidate()
@@ -79,20 +97,31 @@ internal class GesturePad(
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                removeCallbacks(recognize)
+                removeCallbacks(commit)
                 val edge = event.x >= width - 42 * density
-                if (strokes.isNotEmpty() && (edge || !nearPreviousStrokes(event.x, event.y))) {
-                    recognize.run()
+                if (strokes.isNotEmpty()) {
+                    val near = nearPreviousStrokes(event.x, event.y)
+                    if (onCapture != null) {
+                        if (!near || event.eventTime > deadline) split = true
+                    } else if (!near || (edge && pendingEdit != null)) {
+                        commit.run()
+                    }
                 }
                 current.clear()
-                current.add(InkPoint(event.x, event.y))
-                interaction = if (edge) Interaction.SCROLL else Interaction.PENDING
+                current.add(InkPoint(event.x, event.y, event.eventTime))
+                interaction = if (edge && strokes.isEmpty()) Interaction.SCROLL else Interaction.PENDING
+                scrollX = event.x
                 scrollY = event.y
                 scrollStarted = false
                 listTracking = strokes.isEmpty()
                 if (listTracking) super.dispatchTouchEvent(event)
             }
             MotionEvent.ACTION_MOVE -> {
+                if (interaction == Interaction.SCROLL && !scrollStarted) {
+                    // A swipe to the left often starts on the scroll strip.
+                    val left = scrollX - event.x
+                    if (left > slop && left > abs(scrollY - event.y)) interaction = Interaction.PENDING
+                }
                 if (interaction == Interaction.SCROLL) {
                     val delta = (scrollY - event.y).toInt()
                     if (!scrollStarted && abs(delta) > slop) {
@@ -131,21 +160,34 @@ internal class GesturePad(
                 }
                 if (moved) {
                     beginInk(event)
-                    val edit = if (strokes.isEmpty()) horizontalEdit() else null
-                    if (edit != null) {
+                    val stroke = current.toList()
+                    if (erases(stroke)) {
+                        val nothingToErase = strokes.isNotEmpty() && pendingEdit == null && pending?.letter == null
+                        if (strokes.isNotEmpty() && !nothingToErase) commit.run()
                         clear()
-                        onEdit(edit)
+                        interaction = Interaction.PENDING
+                        if (!nothingToErase) onEdit(Edit.BACKSPACE)
                         return true
                     }
-                    strokes.add(current.toList())
+                    val edit = horizontalEdit()
+                    if (pendingEdit != null && onCapture == null && (edit != null || !barBelongsTo(stroke))) commit.run()
+                    if (startsAfterO(stroke)) commit.run()
+                    pendingEdit = if (strokes.isEmpty()) edit else null
+                    strokes.add(stroke)
                 }
                 current.clear()
                 listTracking = false
+                interaction = Interaction.PENDING
                 redrawInk()
                 if (strokes.isNotEmpty()) {
-                    pendingLetter = LetterRecognizer.recognize(strokes)
-                    val mayContinue = isVerticalFirstStroke() || pendingLetter == null || pendingLetter == 'P'
-                    postDelayed(recognize, if (mayContinue) 550 else 320)
+                    if (moved) pending = LetterRecognizer.recognize(strokes)
+                    val wait = when {
+                        pendingEdit != null -> SWIPE_WAIT
+                        mayContinue() || pending?.letter == 'O' -> UNFINISHED_WAIT
+                        else -> FINISHED_WAIT
+                    }
+                    deadline = event.eventTime + wait
+                    postDelayed(commit, if (onCapture != null) CAPTURE_WAIT else wait)
                 }
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
@@ -171,13 +213,59 @@ internal class GesturePad(
         return if (dx > 0) Edit.SPACE else Edit.BACKSPACE
     }
 
-    private fun isVerticalFirstStroke(): Boolean =
-        strokes.size == 1 && bounds.height() > 0 && bounds.width() <= bounds.height() * 0.3f
+    /** Like [horizontalEdit], but accepts the short, curved and slanted lines of a quick finger. */
+    private fun swipe(stroke: List<InkPoint>): Edit? {
+        val dx = stroke.last().x - stroke.first().x
+        val distance = abs(dx)
+        if (distance < 56 * density) return null
+        if (stroke.maxOf { it.y } - stroke.minOf { it.y } > 0.35f * distance) return null
+        val travel = stroke.zipWithNext { a, b -> hypot(b.x - a.x, b.y - a.y) }.sum()
+        if (travel > 1.3f * distance) return null
+        return if (dx > 0) Edit.SPACE else Edit.BACKSPACE
+    }
+
+    /**
+     * Letters practically never start with a line to the left, so there is no need to wait.
+     * Over unfinished ink it must be clearly longer than the letter: some people draw bars that way.
+     */
+    private fun erases(stroke: List<InkPoint>): Boolean =
+        onCapture == null && swipe(stroke) == Edit.BACKSPACE && (strokes.isEmpty() || pendingEdit != null ||
+            stroke.first().x - stroke.last().x > 1.25f * maxOf(bounds.width(), bounds.height()))
+
+    private fun mayContinue(): Boolean =
+        // A P may still get the leg of an R.
+        pending.let { it?.letter == null || it.letter == 'P' || it.unfinished > 0.1f } ||
+            isStraight(strokes.singleOrNull())
+
+    /** A finished O waits for the tail of a Q, but any other late stroke belongs to the next letter. */
+    private fun startsAfterO(stroke: List<InkPoint>): Boolean =
+        onCapture == null && pending?.letter == 'O' && !mayContinue() &&
+            stroke.first().time - strokes.last().last().time > FINISHED_WAIT &&
+            LetterRecognizer.recognize(strokes + listOf(stroke))?.letter != 'Q'
+
+    /** A lone line is usually the start of T, Y, K, X, H... rather than a finished I. */
+    private fun isStraight(stroke: List<InkPoint>?): Boolean {
+        if (stroke == null) return false
+        val chord = hypot(stroke.last().x - stroke.first().x, stroke.last().y - stroke.first().y)
+        val travel = stroke.zipWithNext { a, b -> hypot(b.x - a.x, b.y - a.y) }.sum()
+        return chord > 0.8f * travel
+    }
+
+    /** False when the line is so long compared with the next stroke that it was a separate swipe. */
+    private fun barBelongsTo(next: List<InkPoint>): Boolean =
+        bounds.width() <= 2.5f * (next.maxOf { it.y } - next.minOf { it.y })
 
     private fun nearPreviousStrokes(x: Float, y: Float): Boolean {
-        val margin = maxOf(24 * density, maxOf(bounds.width(), bounds.height()) * 0.22f)
-        val horizontalMargin = if (isVerticalFirstStroke()) maxOf(margin, bounds.height()) else margin
-        return x in (bounds.left - horizontalMargin)..(bounds.right + horizontalMargin) &&
+        // In real handwriting 98 % of the strokes of a letter start within 0.6 times its size,
+        // but the bar of a T or the long stroke of a Y can start further from a lone first stroke.
+        val reach = when {
+            pendingEdit != null -> 0.25f
+            strokes.size == 1 && mayContinue() -> 1.2f
+            mayContinue() -> 0.85f
+            else -> 0.25f
+        }
+        val margin = maxOf(24 * density, maxOf(bounds.width(), bounds.height()) * reach)
+        return x in (bounds.left - margin)..(bounds.right + margin) &&
             y in (bounds.top - margin)..(bounds.bottom + margin)
     }
 
@@ -197,14 +285,14 @@ internal class GesturePad(
 
     private fun append(event: MotionEvent) {
         for (index in 0 until event.historySize) {
-            append(event.getHistoricalX(index), event.getHistoricalY(index))
+            append(event.getHistoricalX(index), event.getHistoricalY(index), event.getHistoricalEventTime(index))
         }
-        append(event.x, event.y)
+        append(event.x, event.y, event.eventTime)
     }
 
-    private fun append(x: Float, y: Float) {
+    private fun append(x: Float, y: Float, time: Long) {
         val previous = current.lastOrNull() ?: return
-        if (hypot(x - previous.x, y - previous.y) >= density) current.add(InkPoint(x, y))
+        if (hypot(x - previous.x, y - previous.y) >= density) current.add(InkPoint(x, y, time))
     }
 
     private fun redrawInk() {
@@ -219,5 +307,12 @@ internal class GesturePad(
         val first = stroke.firstOrNull() ?: return
         path.moveTo(first.x, first.y)
         for (index in 1 until stroke.size) path.lineTo(stroke[index].x, stroke[index].y)
+    }
+
+    private companion object {
+        const val FINISHED_WAIT = 320L
+        const val UNFINISHED_WAIT = 650L
+        const val SWIPE_WAIT = 550L
+        const val CAPTURE_WAIT = 1100L
     }
 }

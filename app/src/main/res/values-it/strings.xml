@@ -1,0 +1,30 @@
+<resources>
+    <string name="activate_contacts">Attiva contatti</string>
+    <string name="type_contact">Contatto</string>
+    <string name="type_app">App</string>
+    <string name="stroke_unrecognized">Tratto non riconosciuto</string>
+    <string name="query_hint">Disegna o scrivi</string>
+    <string name="query_description">Lettere riconosciute. Tocca per scrivere</string>
+    <string name="erase_last">Cancella l’ultima lettera</string>
+    <string name="clear_search">Cancella la ricerca</string>
+    <string name="loading">Caricamento…</string>
+    <string name="nothing_available">Nessuna app e nessun contatto disponibile</string>
+    <string name="no_results">Nessun risultato</string>
+    <string name="cannot_open">Impossibile aprire il risultato</string>
+    <string name="diagnostic_repeat">Ripeti precedente</string>
+    <string name="diagnostic_repeat_done">Campione eliminato. Disegnalo di nuovo.</string>
+    <string name="diagnostic_restart">Ricomincia</string>
+    <string name="diagnostic_restart_question">Campioni salvati: %1$d. Eliminarli tutti?</string>
+    <string name="diagnostic_no">No</string>
+    <string name="diagnostic_delete">Elimina</string>
+    <string name="diagnostic_share">Condividi</string>
+    <string name="diagnostic_share_title">Condividi i campioni</string>
+    <string name="diagnostic_intro">Scrivi con naturalezza, come fai sempre. Puoi uscire e continuare più tardi.</string>
+    <string name="diagnostic_draw">"Disegna:  %1$s      %2$d/%3$d"</string>
+    <string name="diagnostic_finished">Finito: %1$d su %2$d. Tocca Condividi.</string>
+    <string name="diagnostic_result">Richiesta: %1$s, riconosciuta: %2$s</string>
+    <string name="diagnostic_split">Pausa lunga tra i tratti: nell’uso normale sarebbe stata interrotta</string>
+    <string name="diagnostic_space">SPAZIO</string>
+    <string name="diagnostic_erase">CANCELLA</string>
+    <string name="diagnostic_none">NESSUNA</string>
+</resources>

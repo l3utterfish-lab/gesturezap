@@ -8,22 +8,27 @@ Buscador para Android. Dibuja letras con el dedo para encontrar aplicaciones y c
 2. Añade letras para acotar la búsqueda. Un deslizamiento horizontal largo hacia la derecha inserta un espacio y hacia la izquierda borra el último carácter. La barra inferior permite editar con el teclado o limpiar la búsqueda.
 3. Pulsa un resultado para abrir la aplicación o la ficha de contacto. Activa los contactos desde la pantalla principal si quieres incluir tu agenda.
 
-El reconocedor admite A–Z. La búsqueda ignora tildes y admite coincidencias en cualquier parte del nombre. Dentro de cada grupo de coincidencias, los resultados que más abres desde GestureZap aparecen primero. Los contadores se guardan localmente. Android 6.0 o posterior.
+El reconocedor admite A–Z y Ñ. La app está en español, inglés, portugués, francés, italiano y alemán. Dibuja las letras sin tilde: la búsqueda ignora tildes, diéresis, cedillas y apóstrofos, encuentra la ß con SS y admite coincidencias en cualquier parte del nombre. Dentro de cada grupo de coincidencias, los resultados que más abres desde GestureZap aparecen primero. Los contadores se guardan localmente. Android 6.0 o posterior.
 
 ## Compilación
 
 Con JDK 17, Gradle 8.9 y Android SDK 35 (Build Tools 34.0.0):
 
 ```sh
-gradle :app:assembleDebug :app:lintDebug
+gradle :app:testPublicaDebugUnitTest :app:assemblePublicaRelease :app:lintPublicaDebug
 ```
 
 En GitHub, [Actions](https://github.com/l3utterfish-lab/gesturezap/actions) compila y adjunta la APK de prueba a cada ejecución correcta.
 
-## Publicación en Zapstore
+El modelo de escritura se entrena con `tools/training`. Los datos utilizados se acreditan en [NOTICE.md](NOTICE.md).
 
-1. Genera una APK de lanzamiento con Android Studio (**Build → Generate Signed Bundle / APK → APK**) y firma con el keystore que conservarás para las actualizaciones.
-2. Adjunta esa APK como asset de una GitHub Release con el tag `v0.1.0`.
-3. Ejecuta `zsp` (versión 2 o posterior), usa la GitHub Release y verifica la identidad de publicación con tu pubkey y el certificado de la APK siguiendo el asistente. Guarda el `zapstore.yaml` resultante en el repositorio.
+## Ramas
 
-[Guía de publicación de Zapstore](https://zapstore.dev/help/publish)
+- `main`: el código de la app.
+- `gh-pages`: la [página de apoyo](https://l3utterfish-lab.github.io/gesturezap/) publicada. Es una copia de `docs/index.html`: al cambiar uno, hay que actualizar la otra.
+
+## Publicación
+
+1. Compila la versión `publicaRelease` y fírmala con la clave definitiva, como explica [FIRMA.md](FIRMA.md).
+2. Adjunta la APK firmada a una GitHub Release cuyo tag sea la versión, por ejemplo `v1.1.0`.
+3. Publica en Zapstore con `zsp` y la ficha de `zapstore.yaml`. [Guía de Zapstore](https://zapstore.dev/help/publish).

@@ -1,0 +1,30 @@
+<resources>
+    <string name="activate_contacts">Activer les contacts</string>
+    <string name="type_contact">Contact</string>
+    <string name="type_app">Application</string>
+    <string name="stroke_unrecognized">Tracé non reconnu</string>
+    <string name="query_hint">Tracez ou tapez</string>
+    <string name="query_description">Lettres reconnues. Touchez pour écrire</string>
+    <string name="erase_last">Effacer la dernière lettre</string>
+    <string name="clear_search">Effacer la recherche</string>
+    <string name="loading">Chargement…</string>
+    <string name="nothing_available">Aucune application ni aucun contact disponible</string>
+    <string name="no_results">Aucun résultat</string>
+    <string name="cannot_open">Impossible d’ouvrir le résultat</string>
+    <string name="diagnostic_repeat">Refaire la dernière</string>
+    <string name="diagnostic_repeat_done">Échantillon supprimé. Dessinez-le à nouveau.</string>
+    <string name="diagnostic_restart">Recommencer</string>
+    <string name="diagnostic_restart_question">Échantillons enregistrés : %1$d. Tout supprimer ?</string>
+    <string name="diagnostic_no">Non</string>
+    <string name="diagnostic_delete">Supprimer</string>
+    <string name="diagnostic_share">Partager</string>
+    <string name="diagnostic_share_title">Partager les échantillons</string>
+    <string name="diagnostic_intro">Écrivez naturellement, comme d’habitude. Vous pouvez quitter et reprendre plus tard.</string>
+    <string name="diagnostic_draw">"Dessinez :  %1$s      %2$d/%3$d"</string>
+    <string name="diagnostic_finished">Terminé : %1$d sur %2$d. Touchez Partager.</string>
+    <string name="diagnostic_result">Demandée : %1$s, reconnue : %2$s</string>
+    <string name="diagnostic_split">Longue pause entre les traits : en usage normal, la lettre aurait été coupée</string>
+    <string name="diagnostic_space">ESPACE</string>
+    <string name="diagnostic_erase">EFFACER</string>
+    <string name="diagnostic_none">AUCUNE</string>
+</resources>

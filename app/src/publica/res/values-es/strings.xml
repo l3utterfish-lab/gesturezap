@@ -1,0 +1,10 @@
+<resources>
+    <string name="about_intro">Busca aplicaciones y contactos dibujando letras con el dedo.</string>
+    <string name="about_coffee">Invítame a un café (sats)</string>
+    <string name="about_other_amount">Otra cantidad</string>
+    <string name="about_copy_address">Copiar dirección</string>
+    <string name="about_copied">Copiada: %1$s</string>
+    <string name="about_no_browser">No hay ningún navegador disponible</string>
+    <string name="about_close">Cerrar</string>
+    <string name="about_details">Versión %1$s. Gratuita, de código abierto (MIT) y privada: la app no tiene acceso a internet.\nEscritura entrenada con UJIpenchars2 (CC BY 4.0).</string>
+</resources>

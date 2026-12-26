@@ -20,5 +20,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".DiagnosticActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+        <provider
+            android:name=".SamplesProvider"
+            android:authorities="${applicationId}.samples"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

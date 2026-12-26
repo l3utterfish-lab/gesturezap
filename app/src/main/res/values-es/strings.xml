@@ -1,0 +1,30 @@
+<resources>
+    <string name="activate_contacts">Activar contactos</string>
+    <string name="type_contact">Contacto</string>
+    <string name="type_app">Aplicación</string>
+    <string name="stroke_unrecognized">Trazo sin reconocer</string>
+    <string name="query_hint">Dibuja o escribe</string>
+    <string name="query_description">Letras reconocidas. Pulsa para escribir</string>
+    <string name="erase_last">Borrar la última letra</string>
+    <string name="clear_search">Limpiar búsqueda</string>
+    <string name="loading">Cargando…</string>
+    <string name="nothing_available">No hay aplicaciones ni contactos disponibles</string>
+    <string name="no_results">Sin resultados</string>
+    <string name="cannot_open">No se pudo abrir el resultado</string>
+    <string name="diagnostic_repeat">Repetir anterior</string>
+    <string name="diagnostic_repeat_done">Muestra borrada. Dibújala otra vez.</string>
+    <string name="diagnostic_restart">Empezar de cero</string>
+    <string name="diagnostic_restart_question">Muestras guardadas: %1$d. ¿Borrarlas todas?</string>
+    <string name="diagnostic_no">No</string>
+    <string name="diagnostic_delete">Borrar</string>
+    <string name="diagnostic_share">Compartir</string>
+    <string name="diagnostic_share_title">Compartir muestras</string>
+    <string name="diagnostic_intro">Escribe con naturalidad, como lo harías siempre. Puedes salir y seguir luego.</string>
+    <string name="diagnostic_draw">"Dibuja:  %1$s      %2$d/%3$d"</string>
+    <string name="diagnostic_finished">Terminado: %1$d de %2$d. Pulsa Compartir.</string>
+    <string name="diagnostic_result">Pedía %1$s, reconocida: %2$s</string>
+    <string name="diagnostic_split">Pausa larga entre trazos: en uso normal se habría cortado</string>
+    <string name="diagnostic_space">ESPACIO</string>
+    <string name="diagnostic_erase">BORRAR</string>
+    <string name="diagnostic_none">NINGUNA</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="about_intro">Trouvez applications et contacts en dessinant des lettres du doigt.</string>
+    <string name="about_coffee">Offrez-moi un café (sats)</string>
+    <string name="about_other_amount">Autre montant</string>
+    <string name="about_copy_address">Copier l’adresse</string>
+    <string name="about_copied">Copiée : %1$s</string>
+    <string name="about_no_browser">Aucun navigateur disponible</string>
+    <string name="about_close">Fermer</string>
+    <string name="about_details">Version %1$s. Gratuite, open source (MIT) et privée : l’application n’a pas accès à Internet.\nÉcriture entraînée avec UJIpenchars2 (CC BY 4.0).</string>
+</resources>

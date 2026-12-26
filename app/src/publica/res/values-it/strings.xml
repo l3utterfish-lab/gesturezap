@@ -1,0 +1,10 @@
+<resources>
+    <string name="about_intro">Trova app e contatti disegnando lettere con il dito.</string>
+    <string name="about_coffee">Offrimi un caffè (sats)</string>
+    <string name="about_other_amount">Altro importo</string>
+    <string name="about_copy_address">Copia indirizzo</string>
+    <string name="about_copied">Copiato: %1$s</string>
+    <string name="about_no_browser">Nessun browser disponibile</string>
+    <string name="about_close">Chiudi</string>
+    <string name="about_details">Versione %1$s. Gratuita, open source (MIT) e privata: l’app non ha accesso a internet.\nScrittura addestrata con UJIpenchars2 (CC BY 4.0).</string>
+</resources>

@@ -11,8 +11,35 @@ android {
         applicationId = "io.github.l3utterfishlab.gesturezap"
         minSdk = 23
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 16
+        versionName = "1.1.0"
+    }
+
+    // Lists the translations in the system's language settings for each app (Android 13).
+    androidResources {
+        generateLocaleConfig = true
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Test signature. Published APKs are signed again with the definitive key: see FIRMA.md.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    flavorDimensions += "version"
+    productFlavors {
+        create("publica") { dimension = "version" }
+        // Private builds live in src/personal, which is not in the repository.
+        if (file("src/personal").exists()) {
+            create("personal") {
+                dimension = "version"
+                applicationIdSuffix = ".personal"
+            }
+        }
     }
 
     compileOptions {
@@ -22,4 +49,8 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }

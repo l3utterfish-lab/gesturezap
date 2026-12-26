@@ -1,1 +1,30 @@
 repository: https://github.com/l3utterfish-lab/gesturezap
+name: GestureZap
+summary: Draw letters with your finger to find apps and contacts
+description: |
+  Draw capital letters with your finger, anywhere on the list, and GestureZap finds the app or contact you want.
+
+  - Recognizes A–Z and Ñ, trained with real handwriting.
+  - Accents do not matter: draw MULLER to find Müller.
+  - Swipe left to delete and right to add a space.
+  - The results you open most come first.
+  - Private: no internet access, no ads and no trackers. Contacts are optional and never leave your phone.
+  - Free and open source (MIT).
+
+  The app is available in English, Spanish, Portuguese, French, Italian and German.
+
+  **Español:** Dibuja letras con el dedo para encontrar aplicaciones y contactos. Gratuita, sin anuncios y sin acceso a internet.
+
+  **Português:** Desenhe letras com o dedo para encontrar aplicativos e contatos. Gratuito, sem anúncios e sem acesso à internet.
+
+  **Français :** Dessinez des lettres du doigt pour trouver applications et contacts. Gratuite, sans publicité et sans accès à Internet.
+
+  **Italiano:** Disegna lettere con il dito per trovare app e contatti. Gratuita, senza pubblicità e senza accesso a internet.
+
+  **Deutsch:** Zeichnen Sie Buchstaben mit dem Finger, um Apps und Kontakte zu finden. Kostenlos, werbefrei und ohne Internetzugriff.
+tags:
+  - launcher
+  - search
+  - contacts
+  - gestures
+license: MIT

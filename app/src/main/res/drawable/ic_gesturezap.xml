@@ -1,7 +1,16 @@
+<!-- Android 6 and 7. Later versions use drawable-anydpi-v26. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="96dp" android:height="96dp"
-    android:viewportWidth="96" android:viewportHeight="96">
-    <path android:fillColor="#151515" android:pathData="M0,0h96v96h-96z" />
-    <path android:fillColor="#F7931A"
-        android:pathData="M53,13L26,53h19l-4,30 29,-43H51z" />
+    android:viewportWidth="72" android:viewportHeight="72">
+    <path android:fillColor="#151515" android:pathData="M14,0H58A14,14 0 0 1 72,14V58A14,14 0 0 1 58,72H14A14,14 0 0 1 0,58V14A14,14 0 0 1 14,0Z" />
+    <group android:translateX="-18" android:translateY="-18">
+    <group android:translateX="14.5" android:translateY="12" android:scaleX="0.76" android:scaleY="0.76">
+        <path android:pathData="M56,23L33,48H56L46,63" android:strokeColor="#FFE320" android:strokeWidth="8.5"
+            android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <group android:translateX="46" android:translateY="62" android:rotation="-22" android:scaleX="0.62" android:scaleY="0.62">
+            <path android:pathData="M-6,6a6,6 0 0 1 12,0V25a5.2,5.2 0 0 1 10.4,0.5V27a5,5 0 0 1 9.8,0.8V30a4.6,4.6 0 0 1 9,1V44c0,10.5 -7,17 -17.5,17H9c-6.5,0 -10.5,-2.5 -13.5,-7.5L-15.5,37c-2.6,-4.6 3,-9 7,-5.5L-6,34Z" android:strokeColor="#151515" android:strokeWidth="7" android:strokeLineJoin="round" />
+            <path android:pathData="M-6,6a6,6 0 0 1 12,0V25a5.2,5.2 0 0 1 10.4,0.5V27a5,5 0 0 1 9.8,0.8V30a4.6,4.6 0 0 1 9,1V44c0,10.5 -7,17 -17.5,17H9c-6.5,0 -10.5,-2.5 -13.5,-7.5L-15.5,37c-2.6,-4.6 3,-9 7,-5.5L-6,34Z" android:fillColor="#F7931A" />
+        </group>
+    </group>
+    </group>
 </vector>

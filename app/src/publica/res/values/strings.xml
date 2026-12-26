@@ -1,0 +1,10 @@
+<resources>
+    <string name="about_intro">Find apps and contacts by drawing letters with your finger.</string>
+    <string name="about_coffee">Buy me a coffee (sats)</string>
+    <string name="about_other_amount">Other amount</string>
+    <string name="about_copy_address">Copy address</string>
+    <string name="about_copied">Copied: %1$s</string>
+    <string name="about_no_browser">No browser available</string>
+    <string name="about_close">Close</string>
+    <string name="about_details">Version %1$s. Free, open source (MIT) and private: the app has no internet access.\nHandwriting trained with UJIpenchars2 (CC BY 4.0).</string>
+</resources>

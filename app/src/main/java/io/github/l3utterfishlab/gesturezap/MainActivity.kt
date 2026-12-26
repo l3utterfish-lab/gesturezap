@@ -30,8 +30,6 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import java.text.Collator
-import java.text.Normalizer
-import java.util.Locale
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -79,9 +77,15 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val title = label("⚡ GestureZap", 24, accent).apply {
             setTypeface(typeface, Typeface.BOLD)
+            setOnClickListener { showAbout(this@MainActivity) }
+            // Temporary: opens the handwriting diagnostic during the test versions.
+            setOnLongClickListener {
+                startActivity(Intent(this@MainActivity, DiagnosticActivity::class.java))
+                true
+            }
         }
         header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        contactsButton = button("Activar contactos") {
+        contactsButton = button(getString(R.string.activate_contacts)) {
             val state = getPreferences(MODE_PRIVATE)
             if (state.getBoolean("asked", false) &&
                 !shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)
@@ -109,7 +113,9 @@ class MainActivity : Activity() {
                 val name = row.findViewById<TextView>(android.R.id.text1)
                 val type = row.findViewById<TextView>(android.R.id.text2)
                 name.text = result.name
-                type.text = if (result.app == null) "Contacto" else "Aplicación"
+                name.textSize = 22f
+                type.textSize = 16f
+                type.text = getString(if (result.app == null) R.string.type_contact else R.string.type_app)
                 val icon: Drawable? = result.app?.loadIcon(packageManager)
                     ?: getDrawable(android.R.drawable.ic_menu_myplaces)
                 icon?.setBounds(0, 0, dp(28), dp(28))
@@ -141,7 +147,7 @@ class MainActivity : Activity() {
         }
         pad = GesturePad(this, onLetter = { letter ->
             if (letter == null) {
-                Toast.makeText(this, "Trazo sin reconocer", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.stroke_unrecognized, Toast.LENGTH_SHORT).show()
             } else {
                 appendQuery(letter.toString())
                 list.setSelection(0)
@@ -160,9 +166,10 @@ class MainActivity : Activity() {
         root.addView(pad, LinearLayout.LayoutParams(-1, 0, 1f))
 
         query = EditText(this).apply {
-            hint = "Dibuja o escribe"
-            contentDescription = "Letras reconocidas. Pulsa para escribir"
+            hint = getString(R.string.query_hint)
+            contentDescription = getString(R.string.query_description)
             isSingleLine = true
+            textSize = 26f
             inputType = android.text.InputType.TYPE_CLASS_TEXT
             setTextColor(accent)
             setHintTextColor(muted)
@@ -174,15 +181,15 @@ class MainActivity : Activity() {
         val erase = button("⌫") {
             pad.clear()
             eraseLastCharacter()
-        }.apply { contentDescription = "Borrar la última letra" }
+        }.apply { contentDescription = getString(R.string.erase_last); textSize = 22f }
         val clear = button("×") {
             pad.clear()
             query.text.clear()
             refreshResults()
-        }.apply { contentDescription = "Limpiar búsqueda" }
-        controls.addView(query, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }.apply { contentDescription = getString(R.string.clear_search); textSize = 26f }
+        controls.addView(query, LinearLayout.LayoutParams(0, dp(60), 1f))
         for (control in listOf(erase, clear)) {
-            controls.addView(control, LinearLayout.LayoutParams(dp(48), dp(52)))
+            controls.addView(control, LinearLayout.LayoutParams(dp(56), dp(64)))
         }
         root.addView(controls, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
@@ -192,6 +199,11 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
         root.requestFocus()
+        worker.execute(LetterRecognizer::warmUp)
+        val state = getPreferences(MODE_PRIVATE)
+        if (WELCOME && !state.getBoolean("welcomed", false)) {
+            showAbout(this).setOnDismissListener { state.edit().putBoolean("welcomed", true).apply() }
+        }
     }
 
     override fun onResume() {
@@ -283,7 +295,7 @@ class MainActivity : Activity() {
     }
 
     private fun refreshResults() {
-        val term = normalize(query.text.toString().trim())
+        val term = normalize(query.text.toString()).trim()
         matches = entries.filter { it.normalized.contains(term) }
             .sortedWith(compareByDescending<Result> { it.normalized.startsWith(term) }
                 .thenByDescending { counts[it.key] ?: 0 })
@@ -292,11 +304,11 @@ class MainActivity : Activity() {
         adapter.addAll(matches)
         adapter.notifyDataSetChanged()
         status.visibility = if (matches.isEmpty()) View.VISIBLE else View.GONE
-        status.text = when {
-            loading -> "Cargando…"
-            term.isEmpty() -> "No hay aplicaciones ni contactos disponibles"
-            else -> "Sin resultados"
-        }
+        status.setText(when {
+            loading -> R.string.loading
+            term.isEmpty() -> R.string.nothing_available
+            else -> R.string.no_results
+        })
     }
 
     private fun label(text: String, size: Int, color: Int) = TextView(this).apply {
@@ -319,7 +331,7 @@ class MainActivity : Activity() {
     }
 
     private fun showUnavailable() {
-        Toast.makeText(this, "No se pudo abrir el resultado", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.cannot_open, Toast.LENGTH_SHORT).show()
         loadResults()
     }
 
@@ -327,9 +339,5 @@ class MainActivity : Activity() {
 
     private companion object {
         const val CONTACT_PERMISSION = 1
-        val marks = Regex("\\p{M}+")
-
-        fun normalize(text: String): String = Normalizer.normalize(text.lowercase(Locale.ROOT),
-            Normalizer.Form.NFD).replace(marks, "")
     }
 }

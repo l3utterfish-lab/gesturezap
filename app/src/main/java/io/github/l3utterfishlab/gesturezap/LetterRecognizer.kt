@@ -1,92 +1,166 @@
 package io.github.l3utterfishlab.gesturezap
 
+import java.io.DataInputStream
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
-internal data class InkPoint(val x: Float, val y: Float)
+/** [time] is in milliseconds and only used by the diagnostic export. */
+internal data class InkPoint(val x: Float, val y: Float, val time: Long = 0)
 
-/** Matches the shape of the ink independently of stroke order and direction. */
+/**
+ * @property scores probability of each entry of [LetterRecognizer.LETTERS]
+ * @property unfinished probability that the writer still has strokes to add
+ */
+internal class Recognition(val scores: FloatArray, val unfinished: Float) {
+    val ranking: List<Pair<Char, Float>>
+        get() = LetterRecognizer.LETTERS.toList().zip(scores.toList()).sortedByDescending { it.second }
+
+    /** Null when no letter is a plausible reading of the ink. */
+    val letter: Char?
+        get() = ranking.first().let { (letter, score) -> letter.takeIf { score >= MIN_SCORE } }
+
+    private companion object {
+        const val MIN_SCORE = 0.3f
+    }
+}
+
+/**
+ * Small neural network (30 KB) trained with real handwriting; see tools/training.
+ *
+ * It looks at which directions the ink takes in each area of the letter, so stroke order and
+ * stroke direction do not matter. Any change to [features] requires training the model again.
+ */
 internal object LetterRecognizer {
-    private val templates = mapOf(
-        'A' to "09 40 89|25 65", 'B' to "09 00 50 72 53 04|04 54 86 77 59 09",
-        'C' to "81 60 30 02 07 39 69 88", 'D' to "09 00 40 72 84 86 69 09",
-        'E' to "80 00 09 89|04 64", 'F' to "80 00 09|04 64",
-        'G' to "81 60 30 03 07 39 69 88 85 45", 'H' to "00 09|80 89|04 84",
-        'I' to "00 80|40 49|09 89", 'J' to "20 80|60 67 49 19 07",
-        'K' to "00 09|80 04 89", 'L' to "00 09 89",
-        'M' to "09 00 45 80 89", 'N' to "09 00 89 80",
-        'O' to "40 20 02 07 29 69 87 82 60 40", 'P' to "09 00 50 82 83 54 04",
-        'Q' to "40 20 02 07 29 69 87 82 60 40|56 99", 'R' to "09 00 50 82 83 54 04|44 89",
-        'S' to "81 60 20 02 03 24 65 86 87 69 29 08", 'T' to "00 80|40 49",
-        'U' to "00 07 29 69 87 80", 'V' to "00 49 80",
-        'W' to "00 29 44 69 80", 'X' to "00 89|80 09",
-        'Y' to "00 44 80|44 49", 'Z' to "00 80 09 89"
-    ).mapValues { listOf(it.value) }.toMutableMap().apply {
-        getValue('H').let { put('H', it + listOf("09 00|80 89 84 04", "00 09|80 84 04|84 89", "00 04 84 80|89 84 04 09")) }
-        getValue('P').let { put('P', it + listOf("09 00|00 50 72 73 54 04", "09 00 60 81 83 64 04", "40 20 02 07 09|00 60 82 73 04")) }
-        getValue('R').let { put('R', it + listOf("09 00 50 72 73 54 04 89", "00 50 81 83 64 04 89|00 09", "09 00 60 81 82 63 03 89", "09 00 60 82 64 04 49", "00 50 72 73 54 04|00 09|04 89")) }
-        getValue('I').let { put('I', it + "00 09") }
-    }.flatMap { (letter, shapes) ->
-        shapes.map { shape ->
-            letter to sample(shape.split('|').map { stroke ->
-                stroke.split(' ').map { InkPoint(it[0].digitToInt().toFloat(), it[1].digitToInt().toFloat()) }
-            })
-        }
-    }
+    const val LETTERS = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ"
 
-    fun recognize(strokes: List<List<InkPoint>>): Char? {
-        val ink = sample(strokes)
-        if (ink.isEmpty()) return null
-        var bestLetter: Char? = null
-        var bestDistance = 0.19
-        for ((letter, shape) in templates) {
-            val score = distance(ink, shape)
-            if (score < bestDistance) {
-                bestDistance = score
-                bestLetter = letter
+    private const val GRID = 8
+    private const val DIRECTIONS = 4
+    private const val ENDS_GRID = 5
+    private const val ENDS_START = GRID * GRID * DIRECTIONS
+    private const val RATIO_START = ENDS_START + ENDS_GRID * ENDS_GRID
+    private const val INPUTS = RATIO_START + 3
+    private const val HIDDEN = 96
+    private const val OUTPUTS = 28
+
+    private class Model(val hidden: FloatArray, val output: FloatArray)
+
+    private val model: Model by lazy {
+        val stream = checkNotNull(LetterRecognizer::class.java.getResourceAsStream("/letters.bin"))
+        DataInputStream(stream.buffered()).use { input ->
+            fun layer(size: Int): FloatArray {
+                val scale = input.readFloat()
+                val bytes = ByteArray(size).also(input::readFully)
+                return FloatArray(size) { bytes[it] * scale }
             }
+            Model(layer((INPUTS + 1) * HIDDEN), layer((HIDDEN + 1) * OUTPUTS))
         }
-        return bestLetter
     }
 
-    private fun sample(strokes: List<List<InkPoint>>): List<InkPoint> {
-        val points = strokes.flatten()
-        if (points.size < 2) return emptyList()
+    /** Loads the model ahead of the first letter. */
+    fun warmUp() {
+        model
+    }
+
+    fun recognize(strokes: List<List<InkPoint>>): Recognition? {
+        val ink = strokes.filter { it.isNotEmpty() }
+        if (ink.sumOf { it.size } < 2) return null
+        val points = ink.flatten()
+        val size = max(points.maxOf { it.x } - points.minOf { it.x }, points.maxOf { it.y } - points.minOf { it.y })
+        if (size <= 0f) return null
+        val input = features(ink.map { steady(it, 0.04f * size) })
+        val hidden = FloatArray(HIDDEN + 1)
+        for (i in 0..INPUTS) {
+            val value = if (i == INPUTS) 1f else input[i]
+            if (value != 0f) for (j in 0 until HIDDEN) hidden[j] += value * model.hidden[i * HIDDEN + j]
+        }
+        for (j in 0 until HIDDEN) hidden[j] = max(0f, hidden[j])
+        hidden[HIDDEN] = 1f
+        val output = FloatArray(OUTPUTS)
+        for (j in 0..HIDDEN) {
+            if (hidden[j] != 0f) for (k in 0 until OUTPUTS) output[k] += hidden[j] * model.output[j * OUTPUTS + k]
+        }
+        val best = (0 until LETTERS.length).maxOf { output[it] }
+        val scores = FloatArray(LETTERS.length) { exp(output[it] - best) }
+        val total = scores.sum()
+        for (k in scores.indices) scores[k] /= total
+        return Recognition(scores, 1f / (1f + exp(-output[LETTERS.length])))
+    }
+
+    /** Drops points closer than [gap]: their tremor would look like changes of direction. */
+    private fun steady(stroke: List<InkPoint>, gap: Float): List<InkPoint> {
+        val out = arrayListOf(stroke.first())
+        for (point in stroke) {
+            if (hypot(point.x - out.last().x, point.y - out.last().y) >= gap) out.add(point)
+        }
+        if (out.size == 1) out.add(stroke.last()) else out[out.lastIndex] = stroke.last()
+        return out
+    }
+
+    private fun features(ink: List<List<InkPoint>>): FloatArray {
+        val points = ink.flatten()
         val left = points.minOf { it.x }
         val top = points.minOf { it.y }
         val width = points.maxOf { it.x } - left
         val height = points.maxOf { it.y } - top
-        val scale = max(width, height)
-        if (scale <= 0f) return emptyList()
+        val size = max(width, height)
+        // Fill the box on both axes, but leave narrow shapes such as I narrow.
+        val scaleX = 1f / max(width, 0.35f * size)
+        val scaleY = 1f / max(height, 0.35f * size)
+        val centerX = left + width / 2
+        val centerY = top + height / 2
 
-        return buildList {
-            for (stroke in strokes) {
-                val normalized = stroke.map {
-                    InkPoint((it.x - left - width / 2) / scale, (it.y - top - height / 2) / scale)
+        val out = FloatArray(INPUTS)
+        for (stroke in ink) {
+            for (i in 1 until stroke.size) {
+                val x = (stroke[i - 1].x - centerX) * scaleX
+                val y = (stroke[i - 1].y - centerY) * scaleY
+                val dx = (stroke[i].x - centerX) * scaleX - x
+                val dy = (stroke[i].y - centerY) * scaleY - y
+                val length = sqrt(dx * dx + dy * dy)
+                if (length < 1e-6f) continue
+                var angle = atan2(dy, dx)
+                if (angle < 0) angle += PI.toFloat()
+                val position = angle / PI.toFloat() * DIRECTIONS
+                val direction = floor(position).toInt()
+                val next = position - direction
+                val steps = ceil(length / 0.04f).toInt()
+                val weight = length / steps
+                for (step in 0 until steps) {
+                    val at = (step + 0.5f) / steps
+                    add(out, 0, GRID, DIRECTIONS, x + at * dx, y + at * dy, direction % DIRECTIONS, weight * (1 - next))
+                    add(out, 0, GRID, DIRECTIONS, x + at * dx, y + at * dy, (direction + 1) % DIRECTIONS, weight * next)
                 }
-                normalized.firstOrNull()?.let { add(it) }
-                for ((start, end) in normalized.zipWithNext()) {
-                    val steps = ceil(hypot(end.x - start.x, end.y - start.y) / 0.03f).toInt()
-                    for (step in 1..steps) {
-                        val fraction = step.toFloat() / steps
-                        add(InkPoint(start.x + fraction * (end.x - start.x), start.y + fraction * (end.y - start.y)))
-                    }
-                }
+            }
+            for (end in listOf(stroke.first(), stroke.last())) {
+                add(out, ENDS_START, ENDS_GRID, 1, (end.x - centerX) * scaleX, (end.y - centerY) * scaleY, 0, 0.5f)
             }
         }
+        for (i in 0 until RATIO_START) out[i] = sqrt(out[i]) * 1.5f
+        val ratio = width / (width + height)
+        for (i in 0..2) out[RATIO_START + i] = max(0f, 1f - abs(ratio - i * 0.25f) * 4)
+        return out
     }
 
-    private fun distance(first: List<InkPoint>, second: List<InkPoint>): Double =
-        sqrt((meanSquaredDistance(first, second) + meanSquaredDistance(second, first)) / 2)
-
-    private fun meanSquaredDistance(source: List<InkPoint>, target: List<InkPoint>): Double =
-        source.map { point ->
-            target.minOf { other ->
-                val dx = point.x - other.x
-                val dy = point.y - other.y
-                (dx * dx + dy * dy).toDouble()
-            }
-        }.average()
+    /** Shares [value] between the four cells around the point. */
+    private fun add(out: FloatArray, start: Int, grid: Int, depth: Int, x: Float, y: Float, channel: Int, value: Float) {
+        val gridX = ((x + 0.5f) * grid - 0.5f).coerceIn(0f, grid - 1f)
+        val gridY = ((y + 0.5f) * grid - 0.5f).coerceIn(0f, grid - 1f)
+        val column = min(gridX.toInt(), grid - 2)
+        val row = min(gridY.toInt(), grid - 2)
+        val right = gridX - column
+        val down = gridY - row
+        val cell = start + (row * grid + column) * depth + channel
+        out[cell] += value * (1 - right) * (1 - down)
+        out[cell + depth] += value * right * (1 - down)
+        out[cell + grid * depth] += value * (1 - right) * down
+        out[cell + (grid + 1) * depth] += value * right * down
+    }
 }
