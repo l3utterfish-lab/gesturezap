@@ -1,0 +1,18 @@
+{
+  "id": "https://l3utterfish.blogspot.com/",
+  "name": "l3utterfish",
+  "short_name": "l3utterfish",
+  "description": "Diario de lo que veo, escucho, como, hago y encuentro.",
+  "lang": "es",
+  "start_url": "https://l3utterfish.blogspot.com/",
+  "scope": "https://l3utterfish.blogspot.com/",
+  "display": "standalone",
+  "background_color": "#0f110e",
+  "theme_color": "#0f110e",
+  "icons": [
+    {"src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icono-recortable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icono-recortable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
