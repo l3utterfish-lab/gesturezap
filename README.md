@@ -8,6 +8,8 @@ Creada por [l3utterfish](https://njump.me/npub1hzx74znq4g9t28w8tn0tp9spg0am3dls2
 
 **[Descarga la última versión](https://github.com/l3utterfish-lab/gesturezap/releases/latest)**: abre el archivo `.apk` en tu móvil y acepta instalar aplicaciones de este origen. Android 6.0 o posterior.
 
+También está en [Zapstore](https://zapstore.dev/apps/io.github.l3utterfishlab.gesturezap), la tienda de aplicaciones de Nostr.
+
 ## Cómo usarlo
 
 1. Dibuja una letra de imprenta mayúscula sobre la lista. Si lleva varios trazos, dibújalos seguidos. Desliza desde la marca naranja del borde derecho para desplazar la lista. En el centro puedes dibujar una I con un solo trazo vertical.
