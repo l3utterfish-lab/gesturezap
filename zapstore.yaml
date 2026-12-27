@@ -28,3 +28,8 @@ tags:
   - contacts
   - gestures
 license: MIT
+images:
+  - ./docs/capturas/1-dibuja.png
+  - ./docs/capturas/2-resultados.png
+  - ./docs/capturas/3-lista.png
+release_notes: ./CHANGELOG.md
