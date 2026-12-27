@@ -1,5 +1,7 @@
 <resources>
     <string name="about_intro">Busca aplicaciones y contactos dibujando letras con el dedo.</string>
+    <string name="about_author">Creada por %1$s</string>
+    <string name="about_nostr">Sígueme en Nostr</string>
     <string name="coffee_title">Invítame a un café</string>
     <string name="coffee_intro">GestureZap es gratuita y no tiene anuncios. Si te resulta útil, puedes apoyarla.</string>
     <string name="coffee_euros">En euros</string>

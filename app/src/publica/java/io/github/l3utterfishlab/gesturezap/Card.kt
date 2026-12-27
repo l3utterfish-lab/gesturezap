@@ -2,17 +2,21 @@ package io.github.l3utterfishlab.gesturezap
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.view.Gravity
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 /** Dialog with the logo on top, in the style of the support page in docs/. */
 internal class Card(private val activity: Activity, title: String) {
@@ -103,6 +107,12 @@ internal class Card(private val activity: Activity, title: String) {
         const val INK = 0xfff2f2f2.toInt()
         const val MUTED = 0xffb7b7b7.toInt()
     }
+}
+
+internal fun Activity.open(page: String) = try {
+    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)))
+} catch (_: ActivityNotFoundException) {
+    Toast.makeText(this, R.string.coffee_no_browser, Toast.LENGTH_SHORT).show()
 }
 
 internal fun Activity.dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()

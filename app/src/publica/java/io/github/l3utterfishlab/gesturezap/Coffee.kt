@@ -2,11 +2,8 @@ package io.github.l3utterfishlab.gesturezap
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Intent
-import android.net.Uri
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -32,22 +29,17 @@ internal fun addSupportButton(header: LinearLayout) {
 }
 
 internal fun showCoffee(activity: Activity): AlertDialog {
-    fun open(page: String) = try {
-        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)))
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(activity, R.string.coffee_no_browser, Toast.LENGTH_SHORT).show()
-    }
     return Card(activity, activity.getString(R.string.coffee_title)).apply {
         // Formatter always groups the digits; NumberFormat writes 1000 in Spanish.
-        fun amount(sats: Int) = button(String.format(Locale.getDefault(), "%,d", sats)) { open("$SATS_PAGE#sats=$sats") }
+        fun amount(sats: Int) = button(String.format(Locale.getDefault(), "%,d", sats)) { activity.open("$SATS_PAGE#sats=$sats") }
 
         text(activity.getString(R.string.coffee_intro), 16f, Card.INK)
         heading(R.drawable.ic_euro, activity.getString(R.string.coffee_euros))
-        row(button("Ko-fi · PayPal", main = true) { open(EURO_PAGE) })
+        row(button("Ko-fi · PayPal", main = true) { activity.open(EURO_PAGE) })
         heading(R.drawable.ic_bitcoin, activity.getString(R.string.coffee_sats))
         row(amount(1000), amount(5000), amount(10000))
         row(
-            button(activity.getString(R.string.coffee_other_amount)) { open(SATS_PAGE) },
+            button(activity.getString(R.string.coffee_other_amount)) { activity.open(SATS_PAGE) },
             button(activity.getString(R.string.coffee_copy_address)) {
                 activity.getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText("Lightning", LIGHTNING_ADDRESS))

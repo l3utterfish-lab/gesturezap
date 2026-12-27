@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 1.2.2
+
+- «Acerca de» muestra el autor y un enlace a su perfil de Nostr.
+
 ## 1.2.1
 
 - Nuevo diseño para «Invítame a un café» y «Acerca de», con el logo y el estilo de la página de apoyo, y símbolos de euro y Bitcoin.

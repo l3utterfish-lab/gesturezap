@@ -2,6 +2,8 @@
 
 Buscador para Android. Dibuja letras con el dedo para encontrar aplicaciones y contactos. Todo el reconocimiento y la búsqueda se ejecutan en el dispositivo.
 
+Creada por [l3utterfish](https://njump.me/npub1hzx74znq4g9t28w8tn0tp9spg0am3dls2gyec8n5dlcqv4lyl7rsjtyna7).
+
 ## Cómo usarlo
 
 1. Dibuja una letra de imprenta mayúscula sobre la lista. Si lleva varios trazos, dibújalos seguidos. Desliza desde la marca naranja del borde derecho para desplazar la lista. En el centro puedes dibujar una I con un solo trazo vertical.

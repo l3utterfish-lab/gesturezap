@@ -1,5 +1,7 @@
 <resources>
     <string name="about_intro">Finden Sie Apps und Kontakte, indem Sie Buchstaben mit dem Finger zeichnen.</string>
+    <string name="about_author">Entwickelt von %1$s</string>
+    <string name="about_nostr">Folgen Sie mir auf Nostr</string>
     <string name="coffee_title">Spendieren Sie mir einen Kaffee</string>
     <string name="coffee_intro">GestureZap ist kostenlos und werbefrei. Wenn Ihnen die App nützt, können Sie sie unterstützen.</string>
     <string name="coffee_euros">In Euro</string>
