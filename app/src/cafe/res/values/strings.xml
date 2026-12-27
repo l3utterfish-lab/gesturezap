@@ -1,0 +1,9 @@
+<resources>
+    <string name="coffee_title">Buy me a coffee</string>
+    <string name="coffee_intro">GestureZap is free and has no ads. If you find it useful, you can support it.</string>
+    <string name="coffee_euros">In euros</string>
+    <string name="coffee_sats">In sats</string>
+    <string name="coffee_other_amount">Other amount</string>
+    <string name="coffee_copy_address">Copy address</string>
+    <string name="coffee_copied">Copied: %1$s</string>
+</resources>

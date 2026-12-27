@@ -2,6 +2,7 @@ package io.github.l3utterfishlab.gesturezap
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -78,8 +79,8 @@ class MainActivity : Activity() {
         val title = label("⚡ GestureZap", 24, accent).apply {
             setTypeface(typeface, Typeface.BOLD)
             setOnClickListener { showAbout(this@MainActivity) }
-            // Temporary: opens the handwriting diagnostic during the test versions.
-            setOnLongClickListener {
+            // Temporary: opens the handwriting diagnostic during the test versions. Not in Google Play.
+            if (BuildConfig.DIAGNOSTIC) setOnLongClickListener {
                 startActivity(Intent(this@MainActivity, DiagnosticActivity::class.java))
                 true
             }
@@ -93,8 +94,14 @@ class MainActivity : Activity() {
                 startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", packageName, null)))
             } else {
-                state.edit().putBoolean("asked", true).apply()
-                requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), CONTACT_PERMISSION)
+                // Google Play asks for this explanation before the system permission.
+                AlertDialog.Builder(this).setTitle(R.string.activate_contacts)
+                    .setMessage(R.string.contacts_explanation)
+                    .setNegativeButton(R.string.contacts_not_now, null)
+                    .setPositiveButton(R.string.contacts_continue) { _, _ ->
+                        state.edit().putBoolean("asked", true).apply()
+                        requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), CONTACT_PERMISSION)
+                    }.show()
             }
         }
         addSupportButton(header)

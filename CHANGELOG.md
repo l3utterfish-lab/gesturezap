@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 1.2.3
+
+- Adaptada a Android 16.
+- «Acerca de» enlaza a la política de privacidad.
+- Antes de pedir el permiso de contactos, la app explica para qué los usa.
+- Nueva versión para Google Play, igual que esta pero sin la taza de café ni el modo de diagnóstico.
+
 ## 1.2.2
 
 - «Acerca de» muestra el autor y un enlace a su perfil de Nostr.

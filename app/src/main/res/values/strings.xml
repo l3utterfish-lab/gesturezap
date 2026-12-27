@@ -1,5 +1,8 @@
 <resources>
     <string name="activate_contacts">Enable contacts</string>
+    <string name="contacts_explanation">GestureZap reads the names of your contacts so you can find them by drawing letters. This happens only on your phone: the app has no internet access and your contacts are not sent or shared with anyone.</string>
+    <string name="contacts_not_now">Not now</string>
+    <string name="contacts_continue">Continue</string>
     <string name="type_contact">Contact</string>
     <string name="type_app">App</string>
     <string name="stroke_unrecognized">Stroke not recognized</string>

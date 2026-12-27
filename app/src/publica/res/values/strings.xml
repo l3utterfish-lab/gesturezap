@@ -2,14 +2,8 @@
     <string name="about_intro">Find apps and contacts by drawing letters with your finger.</string>
     <string name="about_author">Created by %1$s</string>
     <string name="about_nostr">Follow me on Nostr</string>
-    <string name="coffee_title">Buy me a coffee</string>
-    <string name="coffee_intro">GestureZap is free and has no ads. If you find it useful, you can support it.</string>
-    <string name="coffee_euros">In euros</string>
-    <string name="coffee_sats">In sats</string>
-    <string name="coffee_other_amount">Other amount</string>
-    <string name="coffee_copy_address">Copy address</string>
-    <string name="coffee_copied">Copied: %1$s</string>
     <string name="coffee_no_browser">No browser available</string>
+    <string name="about_privacy">Privacy policy</string>
     <string name="about_close">Close</string>
     <string name="about_details">Version %1$s. Free, open source (MIT) and private: the app has no internet access.\nHandwriting trained with UJIpenchars2 (CC BY 4.0).</string>
 </resources>

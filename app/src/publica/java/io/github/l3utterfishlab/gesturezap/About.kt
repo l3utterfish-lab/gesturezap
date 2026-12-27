@@ -3,6 +3,8 @@ package io.github.l3utterfishlab.gesturezap
 import android.app.Activity
 import android.app.AlertDialog
 
+private const val PRIVACY_PAGE = "https://l3utterfish-lab.github.io/gesturezap/privacidad.html"
+
 /** Whether the dialog opens by itself until it has been closed once. */
 internal const val WELCOME = false
 
@@ -16,6 +18,7 @@ internal fun showAbout(activity: Activity): AlertDialog {
         text(activity.getString(R.string.about_intro), 17f, Card.INK)
         text(activity.getString(R.string.about_author, AUTHOR), 17f, Card.ACCENT, bold = true)
         row(button(activity.getString(R.string.about_nostr)) { activity.open(NOSTR_PAGE) })
+        row(button(activity.getString(R.string.about_privacy)) { activity.open(PRIVACY_PAGE) })
         text(activity.getString(R.string.about_details, version), 13f, Card.MUTED)
     }.show()
 }

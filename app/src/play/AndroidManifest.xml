@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".DiagnosticActivity" tools:node="remove" />
+        <provider
+            android:name=".SamplesProvider"
+            android:authorities="${applicationId}.samples"
+            tools:node="remove" />
+    </application>
+</manifest>

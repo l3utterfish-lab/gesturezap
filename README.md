@@ -20,7 +20,7 @@ El reconocedor admite A–Z y Ñ. La app está en español, inglés, portugués,
 
 ## Compilación
 
-Con JDK 17, Gradle 8.9 y Android SDK 35 (Build Tools 34.0.0):
+Con JDK 17, Gradle 8.14 y Android SDK 36 (Build Tools 35.0.0):
 
 ```sh
 gradle :app:testPublicaDebugUnitTest :app:assemblePublicaRelease :app:lintPublicaDebug
@@ -33,10 +33,18 @@ El modelo de escritura se entrena con `tools/training`. Los datos utilizados se 
 ## Ramas
 
 - `main`: el código de la app.
-- `gh-pages`: la [página de apoyo](https://l3utterfish-lab.github.io/gesturezap/) publicada. Es una copia de `docs/index.html`: al cambiar uno, hay que actualizar la otra.
+- `gh-pages`: la [página de apoyo](https://l3utterfish-lab.github.io/gesturezap/) y la [política de privacidad](https://l3utterfish-lab.github.io/gesturezap/privacidad.html) publicadas. Son copias de `docs/index.html` y `docs/privacidad.html`: al cambiar una, hay que actualizar la otra.
 
 ## Publicación
 
 1. Compila la versión `publicaRelease` y fírmala con la clave definitiva, como explica [FIRMA.md](FIRMA.md).
 2. Adjunta la APK firmada a una GitHub Release cuyo tag sea la versión, por ejemplo `v1.1.0`.
 3. Publica en Zapstore con `zsp` y la ficha de `zapstore.yaml`. [Guía de Zapstore](https://zapstore.dev/help/publish).
+
+### Google Play
+
+La versión `play` es la misma app sin la taza de café, porque Google Play no permite enlazar a otros medios de pago, y sin el modo de diagnóstico. Sube `versionCode` en cada entrega.
+
+1. Guarda la clave en Base64 y su contraseña en los secretos `GESTUREZAP_KEY_BASE64` y `GESTUREZAP_KEY_PASSWORD` del repositorio.
+2. En Actions, ejecuta «Google Play» y descarga `GestureZap-Google-Play`.
+3. Sube el archivo `.aab` a Play Console.

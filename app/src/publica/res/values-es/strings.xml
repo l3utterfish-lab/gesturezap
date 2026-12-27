@@ -2,14 +2,8 @@
     <string name="about_intro">Busca aplicaciones y contactos dibujando letras con el dedo.</string>
     <string name="about_author">Creada por %1$s</string>
     <string name="about_nostr">Sígueme en Nostr</string>
-    <string name="coffee_title">Invítame a un café</string>
-    <string name="coffee_intro">GestureZap es gratuita y no tiene anuncios. Si te resulta útil, puedes apoyarla.</string>
-    <string name="coffee_euros">En euros</string>
-    <string name="coffee_sats">En sats</string>
-    <string name="coffee_other_amount">Otra cantidad</string>
-    <string name="coffee_copy_address">Copiar dirección</string>
-    <string name="coffee_copied">Copiada: %1$s</string>
     <string name="coffee_no_browser">No hay ningún navegador disponible</string>
+    <string name="about_privacy">Política de privacidad</string>
     <string name="about_close">Cerrar</string>
     <string name="about_details">Versión %1$s. Gratuita, de código abierto (MIT) y privada: la app no tiene acceso a internet.\nEscritura entrenada con UJIpenchars2 (CC BY 4.0).</string>
 </resources>
